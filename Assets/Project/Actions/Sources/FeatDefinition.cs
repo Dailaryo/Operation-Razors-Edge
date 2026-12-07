@@ -106,6 +106,26 @@ public class FeatDefinition
         return count;
     }
 
+    //M30: prerequisites as readable text ("level 6", "Brawl", "Power 13"). missingOnly lists only those this character
+    //doesn't meet yet (level-up feat screen reasons); otherwise every prerequisite (descriptions)
+    public List<string> GetPrerequisites(CharacterData character, bool missingOnly)
+    {
+        var list = new List<string>();
+
+        if (requiredLevel > 1 && (!missingOnly || character.level < requiredLevel))
+            list.Add($"level {requiredLevel}");
+
+        foreach (string prereqId in requiredFeatIds)
+            if (!missingOnly || !character.equippedFeatIds.Contains(prereqId))
+                list.Add(FeatDatabase.Get(prereqId)?.displayName ?? prereqId);
+
+        foreach (var kvp in requiredAttributes)
+            if (!missingOnly || character.GetAttributeScore(kvp.Key) < kvp.Value)
+                list.Add($"{kvp.Key} {kvp.Value}");
+
+        return list;
+    }
+
     //Single availability rule shared by the level-up flow and the pregen plan applier:
     //under the take limit, and prerequisites met
     public bool CanTake(CharacterData character, out string reason)
@@ -118,7 +138,7 @@ public class FeatDefinition
 
         if (!MeetsPrerequisites(character))
         {
-            reason = "prerequisites not met";
+            reason = "requires " + string.Join(", ", GetPrerequisites(character, missingOnly: true));
             return false;
         }
 

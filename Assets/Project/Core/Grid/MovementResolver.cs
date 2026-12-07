@@ -7,7 +7,15 @@ public static class MovementResolver
     //Accounts for diagonal cost, terrain MoveCost, edge barriers, and occupancy.
     public static HashSet<Vector2Int> GetReachableTiles(Unit unit, CombatResolver resolver)
     {
-        Vector2Int start = resolver.GetPosition(unit);
+        return new HashSet<Vector2Int>(GetReachableTileCosts(unit, resolver).Keys);
+    }
+
+    //Tiles the unit can stop on within its MoveSpeed budget, each with its cheapest path cost.
+    //Same rules as GetReachableTiles (diagonal cost, terrain MoveCost, edge barriers, occupancy). Excludes the start tile
+    //from: measure from this tile instead of the unit's position (chained moves: the second leg starts at the waypoint)
+    public static Dictionary<Vector2Int, int> GetReachableTileCosts(Unit unit, CombatResolver resolver, Vector2Int? from = null)
+    {
+        Vector2Int start = from ?? resolver.GetPosition(unit);
         int budget = resolver.GetMoveSpeed(unit);
 
         //Dijkstra over the tile grid
@@ -21,7 +29,8 @@ public static class MovementResolver
         costSoFar[start] = 0;
         frontier.Add((0, start, true));
 
-        HashSet<Vector2Int> reachable = new HashSet<Vector2Int>();
+        //Stoppable tiles and their cheapest cost (pass-through-only tiles stay out)
+        Dictionary<Vector2Int, int> reachable = new Dictionary<Vector2Int, int>();
 
         while (frontier.Count > 0)
         {
@@ -70,7 +79,7 @@ public static class MovementResolver
                     if (!costSoFar.ContainsKey(neighbor) || totalCost < costSoFar[neighbor])
                     {
                         costSoFar[neighbor] = totalCost;
-                        if (canStop) reachable.Add(neighbor);
+                        if (canStop) reachable[neighbor] = totalCost;
                         frontier.Add((totalCost, neighbor, diagCheapCopy));
                     }
                 }
@@ -93,11 +102,40 @@ public static class MovementResolver
         return reachable.Contains(destination);
     }
 
+    //Closest-valid-tile helper (M29, GDD 4.8.5), shared by movement resolution and ground-target retargeting.
+    //Returns the candidate nearest the original tile (movement-cost distance); ties go to the lower tie cost
+    //(movement: path cost from the unit; ground targets: distance from the acting unit). Only candidates strictly
+    //closer to the original than maxDistanceExclusive count (movement: closer than the unit's current tile).
+    //Null = no candidate qualifies
+    public static Vector2Int? FindClosestTile(Dictionary<Vector2Int, int> candidatesWithTieCost, Vector2Int original,
+        int maxDistanceExclusive = int.MaxValue)
+    {
+        Vector2Int? best = null;
+        int bestDistance = int.MaxValue;
+        int bestTieCost = int.MaxValue;
+
+        foreach (var kvp in candidatesWithTieCost)
+        {
+            int distance = DistanceUtility.MovementCostDistance(kvp.Key, original);
+            if (distance >= maxDistanceExclusive) continue;
+
+            if (distance < bestDistance || (distance == bestDistance && kvp.Value < bestTieCost))
+            {
+                best = kvp.Key;
+                bestDistance = distance;
+                bestTieCost = kvp.Value;
+            }
+        }
+
+        return best;
+    }
+
     //Returns an ordered path from unit position to destination
     //Stub for future move-animation sequencing.  Returns empty list if unreachable.
-    public static List<Vector2Int> GetPath(Unit unit, Vector2Int destination, CombatResolver resolver)
+    //from: path from this tile instead of the unit's position (chained moves: the second leg starts at the waypoint)
+    public static List<Vector2Int> GetPath(Unit unit, Vector2Int destination, CombatResolver resolver, Vector2Int? from = null)
     {
-        Vector2Int start = resolver.GetPosition(unit);
+        Vector2Int start = from ?? resolver.GetPosition(unit);
         int budget = resolver.GetMoveSpeed(unit);
 
         Dictionary<Vector2Int, Vector2Int> cameFrom = new Dictionary<Vector2Int, Vector2Int>();
@@ -230,11 +268,17 @@ public static class MovementResolver
         return true;
     }
 
-    // Walks the unit along its path one tile at a time.
-    // In live mode only — simulation still uses direct position assignment in ResolveMove().
+    // Paths the unit to its destination and walks it. Live mode only — simulation still uses direct position
+    // assignment in ResolveMove().
     public static bool ExecuteMovePath(Unit mover, Vector2Int destination, CombatResolver resolver, List<Vector2Int> walked = null)
     {
-        List<Vector2Int> path = GetPath(mover, destination, resolver);
+        return WalkPath(mover, GetPath(mover, destination, resolver), resolver, walked);
+    }
+
+    // Walks the unit along a precomputed path one tile at a time (OAs, detection and Overwatch per step).
+    // Live mode only. Chained moves pass both legs as one path. False = empty path (the unit doesn't move)
+    public static bool WalkPath(Unit mover, List<Vector2Int> path, CombatResolver resolver, List<Vector2Int> walked = null)
+    {
 
         if (path.Count == 0)
         {

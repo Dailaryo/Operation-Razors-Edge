@@ -81,9 +81,9 @@ public class CharacterDetailPanel : MonoBehaviour
         if (nameText != null)
             nameText.text = character.name;
 
-        //D12: portrait from the mapping; unmapped ids show the fallback
+        //D12: portrait from the mapping by portraitId; unmapped ids show the fallback
         if (portraitImage != null && portraitMapping != null)
-            portraitImage.sprite = portraitMapping.GetPortrait(character.characterId);
+            portraitImage.sprite = portraitMapping.GetPortrait(character.portraitId);
 
         //G16: display names instead of raw ids
         if (classLevelText != null)

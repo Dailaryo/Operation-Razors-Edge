@@ -190,6 +190,78 @@ public static class ZoneEventDatabase
                     new ZoneEventDefinition.EnemySpawnEntry(EnemyIds.TrainingLargeTarget, 0, 1)
                 }
             }},
+            
+            // Milestone 29 drills. Spawn entry order matches each map's enemySpawnTiles order
+            { ZoneEventIds.TrainingRetarget, new ZoneEventDefinition(
+                ZoneEventIds.TrainingRetarget,
+                "TR-10 Retarget",
+                ZoneEventDefinition.ZoneEventType.Combat)
+            {
+                combatEncounterId = EncounterIds.TrainingRetarget,
+                repeatable = true,
+                enemySpawnEntries = new List<ZoneEventDefinition.EnemySpawnEntry>
+                {
+                    new ZoneEventDefinition.EnemySpawnEntry(EnemyIds.TrainingSkirmisher, 0, 1),
+                    new ZoneEventDefinition.EnemySpawnEntry(EnemyIds.TrainingAnchorWounded, 0, 1),
+                    new ZoneEventDefinition.EnemySpawnEntry(EnemyIds.TrainingAnchor, 0, 1),
+                    new ZoneEventDefinition.EnemySpawnEntry(EnemyIds.TrainingRunner, 0, 1)
+                }
+            }},
+
+            { ZoneEventIds.TrainingMovement, new ZoneEventDefinition(
+                ZoneEventIds.TrainingMovement,
+                "TR-11 Movement",
+                ZoneEventDefinition.ZoneEventType.Combat)
+            {
+                combatEncounterId = EncounterIds.TrainingMovement,
+                repeatable = true,
+                enemySpawnEntries = new List<ZoneEventDefinition.EnemySpawnEntry>
+                {
+                    new ZoneEventDefinition.EnemySpawnEntry(EnemyIds.TrainingInterceptor, 0, 1),
+                    new ZoneEventDefinition.EnemySpawnEntry(EnemyIds.TrainingAnchor, 0, 1)
+                }
+            }},
+
+            { ZoneEventIds.TrainingInitiativeTies, new ZoneEventDefinition(
+                ZoneEventIds.TrainingInitiativeTies,
+                "TR-12 Initiative Ties",
+                ZoneEventDefinition.ZoneEventType.Combat)
+            {
+                combatEncounterId = EncounterIds.TrainingInitiativeTies,
+                repeatable = true,
+                enemySpawnEntries = new List<ZoneEventDefinition.EnemySpawnEntry>
+                {
+                    new ZoneEventDefinition.EnemySpawnEntry(EnemyIds.TrainingDuelistQuick, 0, 1),
+                    new ZoneEventDefinition.EnemySpawnEntry(EnemyIds.TrainingDuelistSteady, 0, 2)
+                }
+            }},
+
+            { ZoneEventIds.TrainingCloseQuarters, new ZoneEventDefinition(
+                ZoneEventIds.TrainingCloseQuarters,
+                "TR-13 Close Quarters",
+                ZoneEventDefinition.ZoneEventType.Combat)
+            {
+                combatEncounterId = EncounterIds.TrainingCloseQuarters,
+                repeatable = true,
+                enemySpawnEntries = new List<ZoneEventDefinition.EnemySpawnEntry>
+                {
+                    new ZoneEventDefinition.EnemySpawnEntry(EnemyIds.TrainingDummy, 0, 1),
+                    new ZoneEventDefinition.EnemySpawnEntry(EnemyIds.TrainingTargetStatic, 0, 1)
+                }
+            }},
+            { ZoneEventIds.TrainingExecution, new ZoneEventDefinition(
+                ZoneEventIds.TrainingExecution,
+                "TR-14 Execution",
+                ZoneEventDefinition.ZoneEventType.Combat)
+            {
+                combatEncounterId = EncounterIds.TrainingExecution,
+                repeatable = true,
+                enemySpawnEntries = new List<ZoneEventDefinition.EnemySpawnEntry>
+                {
+                    new ZoneEventDefinition.EnemySpawnEntry(EnemyIds.TrainingExecutionerFirst, 0, 1),
+                    new ZoneEventDefinition.EnemySpawnEntry(EnemyIds.TrainingExecutionerSecond, 0, 1)
+                }
+            }},
         };
 
     public static ZoneEventDefinition Get(string id)

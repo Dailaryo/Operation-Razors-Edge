@@ -60,7 +60,8 @@ public class EndingUIController : MonoBehaviour
         if (endingPanel != null)
             endingPanel.SetActive(false);
 
-        GameFlowManager.Instance.NewGame();
+        //M30: a new game starts from the Main Menu's New Game flow (overwrite check, difficulty, squad)
+        GameFlowManager.Instance.EnterMainMenu();
     }
 
     void OnCreditsPressed()

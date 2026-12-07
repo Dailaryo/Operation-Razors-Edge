@@ -18,6 +18,18 @@ public class SpeciesDefinition
     //Awareness checks against units of this species (every current genotype is Human)
     public KnowledgeCategory knowledgeCategory = KnowledgeCategory.Human;
 
+    //M31: character creation offers this species only once this narrative flag is set (empty = always available, as for
+    //the starting genotypes). Same rule as ZoneDefinition.unlockCondition. Set in SpeciesDatabase with an object
+    //initializer. Enemies and existing characters ignore it
+    public string unlockCondition = "";
+
+    public bool IsAvailableForCreation =>
+        string.IsNullOrEmpty(unlockCondition) || NarrativeFlagManager.HasFlag(unlockCondition);
+
+    //M31: racial bonus to one attribute the player chooses at creation (Promethean +2), stored on the character as
+    //CharacterData.speciesBonusAttribute. 0 = none. Set in SpeciesDatabase with an object initializer
+    public int flexibleAttributeBonus = 0;
+
     //Action and Effect sources
     public IActionSource actionSource;
     public IEffectSource effectSource;
@@ -62,6 +74,13 @@ public class SpeciesDefinition
     public virtual void ApplyLevelUp(CharacterData data)
     {
         onLevelUp?.Invoke(data);
+    }
+
+    //Fixed modifiers plus the player-chosen bonus (flexibleAttributeBonus) when it was placed on this attribute
+    public int GetAttributeBonus(StatType attribute, StatType? chosenBonusAttribute)
+    {
+        int flexible = flexibleAttributeBonus > 0 && chosenBonusAttribute == attribute ? flexibleAttributeBonus : 0;
+        return GetAttributeBonus(attribute) + flexible;
     }
 
     //Sum of this species' modifiers to one core attribute (applied at the data level)

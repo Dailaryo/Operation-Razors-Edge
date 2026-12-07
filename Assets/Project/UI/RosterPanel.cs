@@ -48,7 +48,7 @@ public class RosterPanel : MonoBehaviour
             Transform portrait = obj.transform.Find("Portrait");
             Image portraitImage = portrait != null ? portrait.GetComponent<Image>() : null;
             if (portraitImage != null && portraitMapping != null)
-                portraitImage.sprite = portraitMapping.GetPortrait(character.characterId);
+                portraitImage.sprite = portraitMapping.GetPortrait(character.portraitId);
 
             CharacterData captured = character;
             Button button = obj.GetComponent<Button>();
@@ -83,14 +83,5 @@ public class RosterPanel : MonoBehaviour
             HubUIController.Instance.OnCharacterSelected(character);
 
         Refresh();
-    }
-
-    // DEFERRED (custom character creation): no delete button yet. Removing a pregen would leave the squad
-    // short with no way to create a replacement. Wire this to a per-entry delete button when that exists.
-    public void OnDeleteCharacter(string characterId)
-    {
-        SquadManager.Instance.RemoveCharacter(characterId);
-        Refresh();
-        HubUIController.Instance.OnCharacterSelected(null);
     }
 }

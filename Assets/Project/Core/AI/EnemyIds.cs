@@ -16,4 +16,16 @@ public static class EnemyIds
     public const string TrainingBruiser = "enemy_training_bruiser";
     public const string TrainingLargeTarget = "enemy_training_large_target";
     public const string TrainingStrikerWeak = "enemy_training_striker_weak";
+
+    // Milestone 29 drills (TR-10 to TR-12) — debug content only
+    public const string TrainingSkirmisher = "enemy_training_skirmisher";
+    public const string TrainingAnchor = "enemy_training_anchor";
+    public const string TrainingAnchorWounded = "enemy_training_anchor_wounded";
+    public const string TrainingRunner = "enemy_training_runner";
+    public const string TrainingInterceptor = "enemy_training_interceptor";
+    public const string TrainingDuelistQuick = "enemy_training_duelist_quick";
+    public const string TrainingDuelistSteady = "enemy_training_duelist_steady";
+    public const string TrainingDummy = "enemy_training_dummy";
+    public const string TrainingExecutionerFirst = "enemy_training_executioner_first";
+    public const string TrainingExecutionerSecond = "enemy_training_executioner_second";
 }

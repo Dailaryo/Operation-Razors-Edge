@@ -23,6 +23,9 @@ public class SaveLoadPanelController : MonoBehaviour
     private int selectedSlot = -1;
     private System.Action pendingConfirmAction;
 
+    //Raised when the panel closes, so the Main Menu can refresh Continue after a delete
+    public static event System.Action OnClosed;
+
     void OnEnable()
     {
         RefreshSlots();
@@ -80,16 +83,29 @@ public class SaveLoadPanelController : MonoBehaviour
         RefreshActionButtons();
     }
 
+    void OnDisable()
+    {
+        OnClosed?.Invoke();
+    }
+
+    //One save file for now (SaveManager.SavePath): slot 1 is that file and the other slots are disabled.
+    //DEFERRED (polish pass): multi-slot saves with metadata (timestamps, squad summary)
     void RefreshSlots()
     {
         for (int i = 0; i < slotLabels.Length; i++)
         {
-            if (slotLabels[i] != null)
-                slotLabels[i].text = $"Slot {i + 1}: Empty";
+            if (slotLabels[i] == null) continue;
+
+            slotLabels[i].text = i == 0
+                ? (SaveManager.SaveExists() ? "Slot 1: Saved game" : "Slot 1: Empty")
+                : $"Slot {i + 1}: Not available yet";
         }
-        // Full slot metadata (timestamps, character info) deferred to polish pass.
-        // SaveManager currently uses a single file path rather than indexed slots —
-        // multi-slot architecture is a future SaveManager change.
+
+        for (int i = 0; i < slotButtons.Length; i++)
+        {
+            if (slotButtons[i] != null)
+                slotButtons[i].interactable = i == 0;
+        }
     }
 
     void OnSlotSelected(int index)
@@ -105,7 +121,14 @@ public class SaveLoadPanelController : MonoBehaviour
         bool inCombat = GameFlowManager.Instance != null &&
                 GameFlowManager.Instance.currentState == GameFlowManager.GameState.Combat;
 
-        if (saveButton != null) saveButton.interactable = slotSelected && !inCombat;
+        //Nothing to save from the Main Menu: the roster isn't built until New Game, Continue or Load
+        bool onMainMenu = GameFlowManager.Instance != null &&
+                GameFlowManager.Instance.currentState == GameFlowManager.GameState.MainMenu;
+
+        //A respec rebuilds the character level by level; saving halfway would keep a partly rebuilt character
+        bool inRespec = RespecManager.Instance != null && RespecManager.Instance.IsInRespec;
+
+        if (saveButton != null) saveButton.interactable = slotSelected && !inCombat && !onMainMenu && !inRespec;
         if (loadButton != null) loadButton.interactable = slotSelected && !inCombat;
         if (deleteButton != null) deleteButton.interactable = slotSelected;
     }
@@ -127,10 +150,8 @@ public class SaveLoadPanelController : MonoBehaviour
     {
         ShowConfirm($"Load Slot {selectedSlot + 1}? Unsaved progress will be lost.", () =>
         {
-            if (CampaignManager.Instance != null)
-                SaveManager.Load(
-                    CampaignManager.Instance.GetCampaignData(),
-                    SquadManager.Instance.GetSquad());
+            //M30: same path as Continue: fresh roster, load onto it, then the Hub (which closes this overlay)
+            GameFlowManager.Instance.LoadGame();
         });
     }
 

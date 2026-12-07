@@ -4,6 +4,8 @@ using static UnityEngine.GraphicsBuffer;
 
 public class EnemyPlanner
 {
+    //Debug: log every action/target validity check the utility planner makes (very verbose)
+    public static bool LogValidityChecks = false;
     public List<CombatAction> Plan(Unit unit, List<Unit> enemies, CombatManager manager)
     {
         //Scripted pattern first (D4). A step that can't be used falls back to the utility planner for this round.
@@ -173,7 +175,8 @@ public class EnemyPlanner
 
                     bool valid = ActionValidator.IsValid(actionInstance, resolver);
 
-                    Debug.Log($"[AI] {unit.unitName} checking {def.actionID} on {target?.unitName} -> valid: {valid}");
+                    if (LogValidityChecks)
+                        Debug.Log($"[AI] {unit.unitName} checking {def.actionID} on {target?.unitName} -> valid: {valid}");
 
                     if (valid)
                     {
@@ -480,6 +483,35 @@ public class EnemyPlanner
             return PatternFallback(unit, stepIndex, $"'{step.actionId}' is on cooldown or out of uses");
 
         CombatResolver resolver = new CombatResolver(manager, true);
+
+        //Scripted move to a set tile (drills). Never falls back to the utility planner: a drill dummy idles instead
+        if (def.IsMove() && step.moveToTile.HasValue)
+        {
+            Vector2Int tile = step.moveToTile.Value;
+
+            if (unit.position == tile)
+            {
+                Debug.Log($"[Pattern] {unit.unitName} step {stepIndex}: already at {tile}, idle.");
+                return true;
+            }
+
+            Dictionary<Vector2Int, int> reachable = MovementResolver.GetReachableTileCosts(unit, resolver);
+            Vector2Int? destination = reachable.ContainsKey(tile)
+                ? tile
+                : MovementResolver.FindClosestTile(reachable, tile, DistanceUtility.MovementCostDistance(unit.position, tile));
+
+            if (!destination.HasValue)
+            {
+                Debug.Log($"[Pattern] {unit.unitName} step {stepIndex}: can't get closer to {tile}, idle.");
+                return true;
+            }
+
+            CombatAction scriptedMove = new CombatAction(unit, null, def, manager);
+            scriptedMove.SetMovePosition(destination.Value);
+            actions.Add(scriptedMove);
+            Debug.Log($"[Pattern] {unit.unitName} step {stepIndex}: Move to {destination.Value} (scripted tile {tile}).");
+            return true;
+        }
 
         //Candidates: opponents still in the fight first (enemies move on from downed squad members)
         List<Unit> candidates = enemies.FindAll(e => e != null && !e.IsDead() && e.CanAct());

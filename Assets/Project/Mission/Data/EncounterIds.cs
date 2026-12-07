@@ -16,4 +16,11 @@ public static class EncounterIds
     public const string TrainingCrowdControl = "training_crowd_control";  // TR-07
     public const string TrainingEscalation = "training_escalation";     // TR-08
     public const string TrainingLargeTarget = "training_large_target";   // TR-09
+
+    // Training drills — Milestone 29 (isTraining = true)
+    public const string TrainingRetarget = "training_retarget";             // TR-10
+    public const string TrainingMovement = "training_movement";             // TR-11
+    public const string TrainingInitiativeTies = "training_initiative_ties"; // TR-12
+    public const string TrainingCloseQuarters = "training_close_quarters";   // TR-13
+    public const string TrainingExecution = "training_execution";   // TR-14
 }

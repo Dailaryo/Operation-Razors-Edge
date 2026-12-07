@@ -48,7 +48,6 @@ public static class EnemyScaler
             cognition = cognition,
             insight = insight,
             presence = presence,
-            initiative = def.baseInitiative,
             xpValue = xp,
             difficultyModifier = multiplier
         };

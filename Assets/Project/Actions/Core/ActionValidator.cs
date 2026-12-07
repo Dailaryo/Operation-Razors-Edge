@@ -16,16 +16,6 @@ public static class ActionValidator
         if (CatapsiEffect.ViolatesFullRound(action, resolver))
             return false;
 
-        // Electronic Shroud blocks ranged attacks
-        if (action.definition.attackType == ActionDefinition.AttackType.Ranged &&
-            action.target != null)
-        {
-            var shroud = action.target.activeEffects
-                .Find(e => e is ElectronicShroudEffect) as ElectronicShroudEffect;
-            if (shroud != null && shroud.active)
-                return false;
-        }
-
         //Brutal Strike: needs a move of at least 2 tiles planned before it this round
         if (action.definition.actionID == ActionIds.BrutalStrike && action.manager != null &&
             GetPlannedMoveDistance(action.source, action.manager.GetPlannedActions(action.source), action)
@@ -110,19 +100,13 @@ public static class ActionValidator
             return MovementResolver.IsReachable(action.source, pos, resolver);
         }
 
-        //For actions that require a target
         var def = action.definition;
 
         //Ground-targeted actions: need a tile in bounds and in range from the planned position, not a unit
         if (def.IsGroundTargeted())
         {
             if (!action.movePosition.HasValue) return false;
-
-            Vector2Int tile = action.movePosition.Value;
-            if (!GridManager.Instance.IsWithinBounds(tile)) return false;
-
-            int tileDistance = DistanceUtility.MovementCostDistance(resolver.GetPosition(action.source), tile);
-            return tileDistance >= def.minRange && tileDistance <= def.GetMaxRange(action.source);
+            return CheckGroundTarget(action.source, def, action.movePosition.Value, resolver) == TargetFailure.None;
         }
 
         // No target needed
@@ -131,71 +115,98 @@ public static class ActionValidator
             return true;
         }
 
-        // Must have a target
-        if (action.target == null) return false;
-        if (resolver.IsUnitDead(action.target)) return false;
+        //Target rules shared with resolution (CombatResolver re-check and automatic retarget)
+        return CheckUnitTarget(action.source, def, action.target, resolver) == TargetFailure.None;
+    }
+
+    //Why a target fails the shared target rules. None = valid
+    public enum TargetFailure
+    {
+        None,
+        Down,           //no target, or dead/removed (resolver.IsUnitDead: death threshold, Microcosm)
+        Ineligible,     //wrong side, the action's own target conditions (Treat Injury), Electronic Shroud, off the map
+        NotDetected,
+        OutOfRange,
+        NoLineOfSight
+    }
+
+    //Unit-target rules, shared by planning (IsValid) and resolution (re-check and retarget candidates).
+    //Positions come from the resolver: simulated while planning, live during resolution
+    public static TargetFailure CheckUnitTarget(Unit source, ActionDefinition def, Unit target, CombatResolver resolver)
+    {
+        if (target == null || resolver.IsUnitDead(target)) return TargetFailure.Down;
 
         // Target type validation
         switch (def.targetType)
         {
             case TargetType.Enemy:
-                if (action.target.isEnemy == action.source.isEnemy) return false;
+                if (target.isEnemy == source.isEnemy) return TargetFailure.Ineligible;
                 break;
 
             case TargetType.Ally:
-                if (action.target.isEnemy != action.source.isEnemy) return false;
+                if (target.isEnemy != source.isEnemy) return TargetFailure.Ineligible;
                 break;
 
             case TargetType.Self:
-                if (action.target != action.source) return false;
+                if (target != source) return TargetFailure.Ineligible;
                 break;
         }
 
         // Treat Injury (stabilize) only applies to a dying ally that hasn't been stabilized yet
-        if (def.actionID == ActionIds.TreatInjury &&
-            (!action.target.IsDying() || action.target.IsStabilized()))
-            return false;
+        if (def.actionID == ActionIds.TreatInjury && (!target.IsDying() || target.IsStabilized()))
+            return TargetFailure.Ineligible;
+
+        // Electronic Shroud blocks ranged attacks
+        if (def.attackType == ActionDefinition.AttackType.Ranged)
+        {
+            var shroud = target.activeEffects.Find(e => e is ElectronicShroudEffect) as ElectronicShroudEffect;
+            if (shroud != null && shroud.active) return TargetFailure.Ineligible;
+        }
 
         // Detection gate: cannot directly target a unit you cannot detect.
         // Area-of-effect tile-targeted actions bypass this check (requiresTarget is false for those).
-        if (!DetectionStateManager.CanTarget(action.source, action.target))
-            return false;
+        if (!DetectionStateManager.CanTarget(source, target)) return TargetFailure.NotDetected;
 
-        // Range validation (ONLY ONCE)
-        Vector2Int targetOrigin = resolver.GetPosition(action.source);
+        Vector2Int sourcePos = resolver.GetPosition(source);
+        Vector2Int targetPos = resolver.GetPosition(target);
 
-        int targetDistance = DistanceUtility.MovementCostDistance(
-            targetOrigin,
-            resolver.GetPosition(action.target)
-        );
-
-        int effectiveMaxRange = def.GetMaxRange(action.source);
+        int targetDistance = DistanceUtility.MovementCostDistance(sourcePos, targetPos);
+        int effectiveMaxRange = def.GetMaxRange(source);
 
         // Signal Scramble II extends SystemOverride range by 2 tiles
         if (def.actionID == ActionIds.SystemOverride &&
-            action.source.sourceCharacterData != null &&
-            action.source.sourceCharacterData.unlockedPassiveIds.Contains(PassiveIds.SignalScramble2))
+            source.sourceCharacterData != null &&
+            source.sourceCharacterData.unlockedPassiveIds.Contains(PassiveIds.SignalScramble2))
         {
             effectiveMaxRange += 2;
         }
 
         if (targetDistance < def.minRange || targetDistance > effectiveMaxRange)
-            return false;
+            return TargetFailure.OutOfRange;
 
         //LoS check
         if (def.requiresLoS)
         {
-            Vector2Int seerPos = resolver.GetPosition(action.source);
-            Vector2Int targetPos = resolver.GetPosition(action.target);
+            bool bypassLoS = source.HasBlindSight && targetDistance <= source.BlindSightRange;
 
-            bool bypassLoS = action.source.HasBlindSight &&
-                DistanceUtility.MovementCostDistance(seerPos, targetPos) <= action.source.BlindSightRange;
-
-            if (!bypassLoS && !LoSResolver.HasLoS(seerPos, targetPos, GridManager.Instance))
-                return false;
+            if (!bypassLoS && !LoSResolver.HasLoS(sourcePos, targetPos, GridManager.Instance))
+                return TargetFailure.NoLineOfSight;
         }
 
-        return true;
+        return TargetFailure.None;
+    }
+
+    //Ground-target rules (Deploy Field, Break Window), shared by planning and resolution:
+    //a tile on the map, in range from the acting unit's position
+    public static TargetFailure CheckGroundTarget(Unit source, ActionDefinition def, Vector2Int tile, CombatResolver resolver)
+    {
+        if (!GridManager.Instance.IsWithinBounds(tile)) return TargetFailure.Ineligible;
+
+        int tileDistance = DistanceUtility.MovementCostDistance(resolver.GetPosition(source), tile);
+        if (tileDistance < def.minRange || tileDistance > def.GetMaxRange(source))
+            return TargetFailure.OutOfRange;
+
+        return TargetFailure.None;
     }
 
     public const int BrutalStrikeMinMoveTiles = 2; //10 ft

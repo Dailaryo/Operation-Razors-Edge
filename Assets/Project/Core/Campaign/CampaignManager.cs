@@ -88,7 +88,9 @@ public class CampaignManager : MonoBehaviour
         }
 
         TryAdvanceAct();
-        SaveManager.Save(campaign, squadManager.GetSquad());
+
+        //DEFERRED (save milestone): autosave after each encounter is off; save from the Save/Load panel
+        //SaveManager.Save(campaign, squadManager.GetSquad());
     }
 
     void TryAdvanceAct()
@@ -188,14 +190,33 @@ public class CampaignManager : MonoBehaviour
         return 1; // Default to tier 1 if not found
     }
 
-    //Called once by GameFlowManager.Start after the squad exists and before EnterHub,
-    //so the Hub restore runs over the loaded state
+    //Called by GameFlowManager.LoadGame before EnterHub, so the Hub restore runs over the loaded state.
+    //M31: the save rebuilds the squad itself (SaveManager.Load)
     public bool LoadSaveIfPresent()
     {
-        //Load saved state over the freshly built campaign structure
+        //Load saved state over the freshly reset campaign structure
         if (!SaveManager.SaveExists()) return false;
 
-        return SaveManager.Load(campaign, squadManager.GetSquad());
+        return SaveManager.Load(campaign);
+    }
+
+    //M30: New Game and Continue/Load start from a clean campaign. Planets are the shared PlanetDatabase
+    //instances, so their runtime state is reset in place rather than rebuilt. Covers every planet in
+    //PlanetDatabase, since the Training planet (not part of the campaign) is changed the same way.
+    //DEFERRED: when a planet is authored with a starting accessibility other than Active, store it on
+    //PlanetData and reset to that instead
+    public void ResetCampaign()
+    {
+        campaign.currentActIndex = 0;
+
+        foreach (var planet in PlanetDatabase.Definitions.Values)
+        {
+            planet.unlockedZones.Clear();
+            planet.completedEncounters.Clear();
+            planet.randomEncounterCounts.Clear();
+            planet.currentZone = null;
+            planet.accessibility = PlanetData.PlanetAccessibility.Active;
+        }
     }
 
     public EndingData GetEnding()

@@ -15,7 +15,8 @@ public class GameFlowManager : MonoBehaviour
         PlanetSide,
         Combat,
         MissionResult,
-        Ending
+        Ending,
+        MainMenu
     }
 
     public GameState currentState;
@@ -57,16 +58,9 @@ public class GameFlowManager : MonoBehaviour
             Debug.LogError("CombatManager not assigned in GameFlowManager");
         }
 
-        //Startup order: build the squad, load the save onto it, then enter the Hub.
-        //Load needs the roster to exist (it matches characters by id), and EnterHub's restore and heal
-        //must run after it: launch always lands at the Hub, which is a full restore.
-        if (SquadManager.Instance.GetSquad().Count == 0)
-            CharacterCreationManager.Instance.StartNewGame();
-
-        if (campaignManager != null)
-            campaignManager.LoadSaveIfPresent();
-
-        EnterHub();
+        //M30: launch shows the Main Menu. The squad and the save aren't touched until
+        //New Game (GameFlowManager.NewGame) or Continue/Load (GameFlowManager.LoadGame)
+        EnterMainMenu();
     }
 
     void HideAllPanels()
@@ -76,10 +70,6 @@ public class GameFlowManager : MonoBehaviour
 
     public void EnterHub()
     {
-        // Temp: auto-populate squad if empty (no new game flow yet)
-        if (SquadManager.Instance.GetSquad().Count == 0)
-            CharacterCreationManager.Instance.StartNewGame();
-
         currentState = GameState.Hub;
 
         if (HubUIController.Instance != null)
@@ -98,6 +88,70 @@ public class GameFlowManager : MonoBehaviour
         CheckLevelUpPending();
         OnStateChanged?.Invoke(currentState);
         AudioEventBus.Fire(AudioEventIds.GameFlow.HubEntered);
+    }
+
+    //M30 Main Menu: a screen in the existing scene. Hides the grid and fires the state change;
+    //doesn't touch the squad or the save. Reached at launch and through ReturnToMainMenu
+    public void EnterMainMenu()
+    {
+        currentState = GameState.MainMenu;
+
+        gridRoot.SetActive(false);
+
+        CombatLog.Add("=== MAIN MENU ===");
+        OnStateChanged?.Invoke(currentState);
+    }
+
+    //Main Menu is unavailable only while a combat turn is resolving
+    public bool CanReturnToMainMenu =>
+        currentState != GameState.Combat || (combatManager != null && combatManager.CanPlan);
+
+    //M30 sidebar Main Menu button (after its warning): leaves the game in progress without saving.
+    //In combat the encounter is abandoned first. The squad and campaign state left in memory
+    //are replaced by New Game or Continue/Load
+    public bool ReturnToMainMenu()
+    {
+        //Refused silently: the caller (the sidebar button) tells the player why
+        if (!CanReturnToMainMenu) return false;
+
+        if (currentState == GameState.Combat)
+        {
+            combatManager.AbandonCombat();
+            activeZoneEvent = null;
+            isZoneEncounter = false;
+        }
+
+        EnterMainMenu();
+        return true;
+    }
+
+    //M30 Continue and Load: load the save, then enter the Hub (interim; see DEFERRED below). ResetSession clears the
+    //current session first, so nothing from it survives into the loaded game. M31: the save rebuilds the squad itself
+    //(identity, then progression), so the roster is only cleared here. A failed load lands on the Main Menu
+    public bool LoadGame()
+    {
+        if (campaignManager == null)
+        {
+            Debug.LogError("[GameFlow] CampaignManager not assigned: cannot load");
+            return false;
+        }
+
+        ResetSession();
+        SquadManager.Instance.ClearRoster(); //a failed load leaves no squad from the discarded session
+
+        if (!campaignManager.LoadSaveIfPresent())
+        {
+            CombatLog.Add("[GameFlow] Load failed: returning to the Main Menu");
+            EnterMainMenu();
+            return false;
+        }
+
+        CombatLog.Add("[GameFlow] Save loaded");
+
+        //DEFERRED (M31 save work): resume where the save was made (game state, planet, zone, exploration position)
+        //instead of always entering the Hub. Until then a save made off the Hub loads into the Hub's full restore
+        EnterHub();
+        return true;
     }
 
     public void StartCombat(bool surpriseRound = false)
@@ -230,7 +284,7 @@ public class GameFlowManager : MonoBehaviour
         EnterHub();
     }
 
-    void HandleCombatEnded(List<Unit> playerUnits)
+    void HandleCombatEnded(List<Unit> playerUnits, CombatEndState endState)
     {
         SquadManager.Instance.ApplyCombatResults(playerUnits);
 
@@ -241,17 +295,34 @@ public class GameFlowManager : MonoBehaviour
             return;
         }
 
-        int baseXP = lastEncounter.xpReward > 0 ? lastEncounter.xpReward : 100;
         int encounterLevel = lastEncounter.encounterLevel > 0 ? lastEncounter.encounterLevel : 1;
 
-        Dictionary<string, int> scaledXP = EncounterXPCalculator.CalculateForSquad(
-            baseXP,
-            encounterLevel,
-            SquadManager.Instance.GetSquad());
+        List<Unit> spawnedEnemies = combatManager.GetAllUnits().FindAll(u => u.isEnemy);
+        int pool = EncounterXPCalculator.GetPool(lastEncounter, spawnedEnemies);
 
-        SquadManager.Instance.GrantXPToSquadScaled(scaledXP);
+        //Survivors (GDD 3.2): deployed squad members above their death threshold at the end. Disabled, Dying,
+        //Stabilized, extracted and Microcosm-removed members count (HP threshold, not Unit.IsDead). The dead get nothing
+        var survivors = new List<CharacterData>();
+        foreach (Unit unit in playerUnits)
+        {
+            if (unit.sourceCharacterData == null) continue;
 
-        if (lastCombatEndState == CombatEndState.Defeat) return;
+            if (unit.currentHP > unit.GetDeathThreshold())
+                survivors.Add(unit.sourceCharacterData);
+            else
+                CombatLog.Add($"{unit.unitName} died: no XP.");
+        }
+
+        string poolSource = lastEncounter.xpReward > 0 ? "authored" : "sum of spawned enemies' XP";
+        int share = survivors.Count > 0 ? pool / survivors.Count : 0;
+        CombatLog.Add($"XP pool: {pool} ({poolSource}), shared by {survivors.Count} survivor(s): " +
+                      $"{share} each before level scaling.");
+
+        SquadManager.Instance.GrantXPToSquadScaled(
+            EncounterXPCalculator.CalculateShares(pool, encounterLevel, survivors));
+
+        //Defeat: survivors still share the pool (above), but objective rewards don't resolve
+        if (endState == CombatEndState.Defeat) return;
 
         MissionState missionState = combatManager.GetMissionState();
         if (missionState == null) return;
@@ -319,32 +390,56 @@ public class GameFlowManager : MonoBehaviour
         Instance = this;
     }
 
-    public void NewGame()
+    //M30: called by the New Game flow's Start. Starts a clean session at the chosen difficulty with the squad from the
+    //squad page (M31). The existing save is not deleted: with a single save file the next save overwrites it
+    public void NewGame(DifficultySettings.DifficultyLevel difficulty, List<CharacterData> squad)
     {
-        NarrativeFlagManager.ClearAll();
-        NarrativeJournal.ClearAll();
-        SaveManager.DeleteSave();
-        DifficultySettings.Current = DifficultySettings.DifficultyLevel.Normal;
-        ShipInventory.Clear();
-        SquadManager.Instance.squadInventory = new Inventory(0f);
-        SquadManager.Instance.creditBalance = new CreditBalance();
+        ResetSession();
+        DifficultySettings.Current = difficulty;
 
-        CombatLog.Add("[Gameflow] New Game started");
+        CombatLog.Add($"[GameFlow] New Game started ({difficulty})");
 
-        CharacterCreationManager.Instance.StartNewGame();
+        CharacterCreationManager.Instance.StartNewGame(squad);
 
         EnterHub();
     }
 
+    //M30: clears everything a game in progress leaves in memory, so New Game and Continue/Load start clean
+    //(including after Return to Main Menu). The squad itself is rebuilt by CharacterCreationManager.StartNewGame.
+    //M31: also called when the New Game squad page opens, so an abandoned session's flags can't unlock creation options
+    public void ResetSession()
+    {
+        NarrativeFlagManager.ClearAll();
+        NarrativeJournal.ClearAll();
+        ShipInventory.Clear();
+        SquadManager.Instance.squadInventory = new Inventory(0f);
+        SquadManager.Instance.creditBalance = new CreditBalance();
+        SquadManager.Instance.squadRespecCount = 0;
+        LootQueue.Clear();
+
+        if (campaignManager != null)
+            campaignManager.ResetCampaign();
+
+        if (ExplorationController.Instance != null)
+            ExplorationController.Instance.ResetExploration();
+
+        selectedPlanet = null;
+        selectedEncounter = null;
+        activeZoneEvent = null;
+        isZoneEncounter = false;
+
+        //A respec in progress belongs to the discarded session
+        if (RespecManager.Instance != null)
+            RespecManager.Instance.AbandonRespec();
+    }
+
+    //M30: lights the Level Up button for every squad member with a banked level. Portraits also read this on every refresh
     public void CheckLevelUpPending()
     {
         foreach (var character in SquadManager.Instance.GetSquad())
         {
-            if (character.levelUpPending)
-            {
+            if (character.CanLevelUp)
                 OnLevelUpPending?.Invoke(character);
-                return; //Handle one at a time, the UI will re-trigger for each pending level.
-            }
         }
     }
 

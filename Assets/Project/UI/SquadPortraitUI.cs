@@ -56,7 +56,7 @@ public class SquadPortraitUI : MonoBehaviour
         }
         //Portrait from the mapping; unmapped ids show the fallback sprite
         if (portraitImage != null && portraitMapping != null)
-            portraitImage.sprite = portraitMapping.GetPortrait(boundCharacter.characterId);
+            portraitImage.sprite = portraitMapping.GetPortrait(boundCharacter.portraitId);
 
         //Live combat HP during combat, deployment damage between encounters
         if (hpLabel != null && SquadManager.Instance != null)
@@ -72,8 +72,9 @@ public class SquadPortraitUI : MonoBehaviour
             flatFootedTag.gameObject.SetActive(live != null && live.IsFlatFooted);
         }
 
+        //A banked level; never during combat
         if (levelUpButton != null)
-            levelUpButton.gameObject.SetActive(boundCharacter.levelUpPending);
+            levelUpButton.gameObject.SetActive(boundCharacter.CanLevelUp && !IsInCombat());
     }
 
     public void SetLevelUpAvailable(bool available)
@@ -100,14 +101,18 @@ public class SquadPortraitUI : MonoBehaviour
             CharacterDetailPanel.Instance.Populate(boundCharacter);
     }
 
-    //Called by levelUpButton onClick in the Inspector
+    //Called by levelUpButton onClick in the Inspector. Unavailable during combat (D2)
     public void OnLevelUpPressed()
     {
-        if (boundCharacter == null) return;
-        if (!boundCharacter.levelUpPending) return;
+        if (boundCharacter == null || IsInCombat()) return;
 
-        LevelUpUIController.Instance.BeginLevelUp(boundCharacter);
-        UIManager.Instance.PushOverlay(ScreenId.LevelUp);
+        LevelUpUIController.Open(boundCharacter);
+    }
+
+    static bool IsInCombat()
+    {
+        return GameFlowManager.Instance != null &&
+               GameFlowManager.Instance.currentState == GameFlowManager.GameState.Combat;
     }
 
     //ClassDatabase.Get throws on a null key, so guard before the lookup

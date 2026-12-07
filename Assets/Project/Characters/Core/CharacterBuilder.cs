@@ -23,9 +23,10 @@ public static class CharacterBuilder
         var background = BackgroundDatabase.Get(data.backgroundId);
         if (background != null) background.Apply(data);
 
-        //Level directly rather than via GainXP: from level 0 the XP totals skip the 0 -> 1 step
+        //Level directly rather than via GainXP: from level 0 the XP totals skip the 0 -> 1 step.
+        //Builds are non-interactive, so pregens follow their route automatically
         while (data.level < targetLevel)
-            data.LevelUp();
+            data.LevelUp(autoApplyRoute: true);
 
         data.xp = xpProgress;
         data.xpToNextLevel = CharacterProgression.GetXPToNextLevel(data.level);

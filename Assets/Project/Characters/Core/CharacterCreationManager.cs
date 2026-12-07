@@ -10,54 +10,64 @@ public class CharacterCreationManager : MonoBehaviour
         Instance = this;
     }
 
-    //Called by GameFlowManager.NewGame() and EnterHub() (empty squad) to populate the roster with the six pregens
-    public void StartNewGame()
+    //M31 New Game (GameFlowManager.NewGame): the squad from the New Game squad page, in slot order
+    public void StartNewGame(List<CharacterData> squad)
     {
         SquadManager.Instance.ClearRoster();
-        LoadPregenSquad();
+        foreach (var character in squad)
+            SquadManager.Instance.AddCharacter(character);
     }
 
-    //Creates a replacement character at current minimum squad level
-    //Called from Hub UI when player deletes a character and creates a new one
-    public void CreateReplacementCharacter(CharacterData data)
+    //M31 Replace member (Hub): a fresh custom character made through the creation screens, joining at the median level of
+    //the other five (D4) through the level-up screens. The old member is deleted only when the new character's last level
+    //is confirmed; cancelling keeps it unchanged. onDone runs either way (true = replaced) so the Hub can refresh
+    public void BeginReplacement(CharacterData member, System.Action<bool> onDone = null)
     {
-        int minLevel = GetMinimumSquadLevel();
+        if (member == null) return;
 
-        //Bring the new character up to minimum level without triggering level-up UI
-        while (data.level < minLevel)
+        if (GameFlowManager.Instance == null ||
+            GameFlowManager.Instance.currentState != GameFlowManager.GameState.Hub)
         {
-            data.level++;
-
-            var classDef = ClassDatabase.Get(data.classId);
-            if (classDef != null) classDef.ApplyLevelUp(data, data.level);
+            Debug.LogWarning("[Creation] Squad members can only be replaced at the Hub.");
+            return;
         }
 
-        SquadManager.Instance.AddCharacter(data);
-    }
-    int GetMinimumSquadLevel()
-    {
-        int min = int.MaxValue;
-
-        foreach (var character in SquadManager.Instance.GetRoster())
+        if (RespecManager.Instance != null && RespecManager.Instance.IsInRespec)
         {
-            if (character.level < min)
-                min = character.level;
+            Debug.LogWarning("[Creation] Finish or cancel the respec in progress before replacing a squad member.");
+            return;
         }
 
-        return min == int.MaxValue ? 1 : min;
+        var draft = new CharacterCreationDraft();
+        foreach (var character in SquadManager.Instance.GetSquad())
+            if (character != member)
+                draft.takenNames.Add(character.name);
+
+        int joiningLevel = SquadManager.Instance.GetJoiningLevel(member.characterId);
+        string memberId = member.characterId;
+
+        CharacterCreationUIController.Open(draft, joiningLevel, $"Replacing {member.name}",
+            onCreated: created =>
+            {
+                bool replaced = SquadManager.Instance.ReplaceCharacter(memberId, created);
+                onDone?.Invoke(replaced);
+            },
+            onCancelled: () => onDone?.Invoke(false));
     }
 
-    // Populates the roster with the six pregens, in PregenIds order.
-    // Each Build() returns a fresh CharacterData, so XP and level-ups never
-    // mutate the reference copies held in PregenDatabase.Definitions.
-    // Do not use PregenDatabase.Get() here — it returns the shared static instance.
-    void LoadPregenSquad()
+    // The six pregens, in PregenIds order, each freshly built: XP and level-ups never mutate the reference copies held
+    // in PregenDatabase.Definitions. Do not use PregenDatabase.Get() here: it returns the shared static instance.
+    // Also the New Game squad page's starting slots (M31)
+    public List<CharacterData> BuildPregenSquad()
     {
-        SquadManager.Instance.AddCharacter(AlexandraIvanova.Build());
-        SquadManager.Instance.AddCharacter(RogDarrel.Build());
-        SquadManager.Instance.AddCharacter(MeharelNueva.Build());
-        SquadManager.Instance.AddCharacter(GrokBaird.Build());
-        SquadManager.Instance.AddCharacter(HarveyJones.Build());
-        SquadManager.Instance.AddCharacter(AnyhaMcRae.Build());
+        return new List<CharacterData>
+        {
+            AlexandraIvanova.Build(),
+            RogDarrel.Build(),
+            MeharelNueva.Build(),
+            GrokBaird.Build(),
+            HarveyJones.Build(),
+            AnyhaMcRae.Build(),
+        };
     }
 }

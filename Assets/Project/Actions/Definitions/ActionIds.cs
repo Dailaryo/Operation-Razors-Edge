@@ -18,6 +18,7 @@ public static class ActionIds
     public const string RangedAttack = "RangedAttack";
     public const string FightingDefensively = "FightingDefensively";
     public const string TotalDefense = "TotalDefense";
+    public const string DefendFallback = "DefendFallback"; //Resolution fallback only (GDD 4.8.5). Never add to Universal
     public const string PowerAttack = "PowerAttack";
     public const string ManifestDefensively = "ManifestDefensively";
     public const string MaximizePower = "MaximizePower";

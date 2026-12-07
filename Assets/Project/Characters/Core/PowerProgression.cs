@@ -37,6 +37,11 @@ public static class PowerProgression
             }
         }
 
+        //Slots lost with nothing left to learn at their level (LevelUpDraft.ForfeitUnlearnablePowerSlots)
+        foreach (int lost in data.forfeitedPowerSlots)
+            if (lost >= 0 && lost < PowerLevelCount && allowance[lost] > 0)
+                allowance[lost]--;
+
         return allowance;
     }
 
@@ -91,6 +96,20 @@ public static class PowerProgression
             if (known[i] < allowance[i]) return true;
 
         return false;
+    }
+
+    //Class-list powers of this level the character could learn now (each needs an open slot at its level)
+    public static int CountLearnable(CharacterData data, int powerLevel)
+    {
+        var classDef = ClassDatabase.Get(data.classId);
+        if (classDef == null || !classDef.isPsionicClass) return 0;
+
+        int count = 0;
+        foreach (var powerId in classDef.powerListIds)
+            if (PowerDatabase.Get(powerId)?.powerLevel == powerLevel && CanLearn(data, powerId, out _))
+                count++;
+
+        return count;
     }
 
     //Shared Validation: used by the pregen plan applier now and the level-up UI later

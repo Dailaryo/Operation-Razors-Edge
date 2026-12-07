@@ -11,7 +11,7 @@ public static class InfiltratorClass
             diplayName:       "Infiltrator",
             statBias:         StatType.Agility,
             babProgression:   BABProgression.Half,
-            hpPerLevel:       8,
+            hitDie:             8,
             skillRanksPerLevel: 7,
             resolveSave:      SaveProgression.Poor,
             responseSave:     SaveProgression.Good,

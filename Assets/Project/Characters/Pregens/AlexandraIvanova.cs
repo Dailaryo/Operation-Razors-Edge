@@ -8,8 +8,7 @@ public static class AlexandraIvanova
         var data = new CharacterData(
             id: PregenIds.AlexandraIvanova,
             name: "Alexandra Ivanova",
-            hp: 7,
-            initiative: -1
+            hp: 7
         );
 
         //Identity
@@ -19,13 +18,14 @@ public static class AlexandraIvanova
         data.isEnemy = false;
 
         //Ability Scores
-        // 25-point buy, before species modifiers (applied by SpeciesDefinition)
-        data.power = 10;
-        data.agility = 10;
-        data.endurance = 12;
-        data.cognition = 16;
-        data.insight = 10;
-        data.presence = 10;
+        // 25-point buy (Pathfinder costs), before species modifiers (applied by SpeciesDefinition).
+        // Route (BuildRoute) predates this buy and is reworked in the sourcebook class passes
+        data.power = 12;
+        data.agility = 14;
+        data.endurance = 14;
+        data.cognition = 18;
+        data.insight = 8;
+        data.presence = 8;
 
         // Background selections
         // Academic grants all 3; ComputerUse, Investigate and Knowledge are already

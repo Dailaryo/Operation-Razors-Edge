@@ -101,8 +101,19 @@ public class ActionDefinition
         return maxRange;
     }
 
+    //Automatic retarget at resolution (GDD 4.8.5): which way HP breaks a distance tie between candidates.
+    //Default: lowest HP for actions against enemies, highest for ally actions (buffs). Heals and stabilization set Lowest
+    public enum RetargetHP { Default, Lowest, Highest }
+    public RetargetHP retargetHP = RetargetHP.Default;
+    public bool PrefersLowestHPOnRetarget =>
+        retargetHP == RetargetHP.Lowest || (retargetHP == RetargetHP.Default && targetType != TargetType.Ally);
+
     //Optional player-facing name. Unset: derived from the ID (psi_charm_person -> Charm Person, MeleeAttack -> Melee Attack)
     public string displayName;
+
+    //M30: player-facing description (level-up description pane, later tooltips). Unset shows "Description pending" (D5).
+    //Inherited by psionic powers. Authored in the sourcebook passes
+    public string description;
     public string DisplayName => string.IsNullOrEmpty(displayName) ? FormatActionName(actionID) : displayName;
 
     public static string FormatActionName(string actionId)

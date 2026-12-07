@@ -2,6 +2,9 @@ using UnityEngine;
 
 public class DyingState : StatusEffect
 {
+    //Set when the unit dropped into Dying from Disabled exertion: that 1 damage is this round's dying HP loss
+    public bool skipNextHPLoss = false;
+
     public DyingState() : base("Dying", 0)
     {
         isPersistent = true;
@@ -26,16 +29,24 @@ public class DyingState : StatusEffect
             return;
         }
 
-        //Lose 1 HP per round
-        unit.currentHP -= 1;
-        CombatLog.Add($"{unit.unitName} loses 1 HP while dying. HP: {unit.currentHP}");
-
-        //Check if HP loss crossed the death threshold
-        if (unit.IsDead())
+        //Lose 1 HP per round, unless exertion already took it this round
+        if (skipNextHPLoss)
         {
-            CombatLog.Add($"{unit.unitName} has died.");
-            unit.Kill();
-            return;
+            skipNextHPLoss = false;
+            CombatLog.Add($"{unit.unitName} already lost 1 HP straining this round; no further HP loss while dying. HP: {unit.currentHP}");
+        }
+        else
+        {
+            unit.currentHP -= 1;
+            CombatLog.Add($"{unit.unitName} loses 1 HP while dying. HP: {unit.currentHP}");
+
+            //Check if HP loss crossed the death threshold
+            if (unit.IsDead())
+            {
+                CombatLog.Add($"{unit.unitName} has died.");
+                unit.Kill();
+                return;
+            }
         }
 
         //Attempt natural stabilization: Resolve save DC 20

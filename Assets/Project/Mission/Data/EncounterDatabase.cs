@@ -324,6 +324,113 @@ public static class EncounterDatabase
                     isPrimary: true
                 )
             }},
+            
+            // TR-10 Retarget (M29): target re-check, automatic retarget, Defend. Movers act before the squad; invulnerable
+            // targets, so the drill ends on its own after 4 rounds (odd rounds: Skirmisher out of reach, Runner hidden)
+            { EncounterIds.TrainingRetarget, new EncounterData(
+                EncounterIds.TrainingRetarget,
+                "TR-10 Retarget",
+                4,
+                "Training: attack targets that slip away before your attacks land"
+            )
+            {
+                isTraining = true,
+                endsWhenPrimaryComplete = true,
+                mapId = MapIds.RetargetDrill,
+                enemyTypeName = "Skirmisher, Anchors, Runner",
+                primaryObjective = new ObjectiveDefinition(
+                    objectiveId: "training_retarget_primary",
+                    description: "Survive 4 rounds",
+                    condition: new SurvivalCondition(requiredTurns: 4),
+                    reward: new MissionReward(),
+                    isPrimary: true
+                )
+            }},
+
+            // TR-11 Movement (M29): blocked destinations, recalculated paths, chained moves through allies, all in round 1.
+            // The Interceptor holds T = (2,4) on odd rounds; ends on its own after 6 rounds
+            { EncounterIds.TrainingMovement, new EncounterData(
+                EncounterIds.TrainingMovement,
+                "TR-11 Movement",
+                2,
+                "Training: move through a corridor while an Interceptor takes your destination"
+            )
+            {
+                isTraining = true,
+                endsWhenPrimaryComplete = true,
+                mapId = MapIds.MovementDrill,
+                enemyTypeName = "Interceptor, Anchor",
+                primaryObjective = new ObjectiveDefinition(
+                    objectiveId: "training_movement_primary",
+                    description: "Survive 6 rounds",
+                    condition: new SurvivalCondition(requiredTurns: 6),
+                    reward: new MissionReward(),
+                    isPrimary: true
+                )
+            }},
+
+            // TR-12 Initiative Ties (M29): equal totals, modifier tie-break, per-unit random tie-break (read the
+            // Console "action priority" lines)
+            { EncounterIds.TrainingInitiativeTies, new EncounterData(
+                EncounterIds.TrainingInitiativeTies,
+                "TR-12 Initiative Ties",
+                3,
+                "Training: three Duelists with equal initiative totals"
+            )
+            {
+                isTraining = true,
+                mapId = MapIds.InitiativeDrill,
+                enemyTypeName = "Duelists",
+                primaryObjective = new ObjectiveDefinition(
+                    objectiveId: "training_initiative_ties_primary",
+                    description: "Eliminate all targets",
+                    condition: new EliminationCondition(),
+                    reward: new MissionReward(),
+                    isPrimary: true
+                )
+            }},
+            
+            // TR-13 Close Quarters (M29): Kill Units checks (plan an action on the Dummy, Kill Units it before Confirm
+            // Turn). The walled-off invulnerable target keeps the encounter running; ends on its own after 3 rounds
+            { EncounterIds.TrainingCloseQuarters, new EncounterData(
+                EncounterIds.TrainingCloseQuarters,
+                "TR-13 Close Quarters",
+                2,
+                "Training: one Dummy beside the squad for target-down checks"
+            )
+            {
+                isTraining = true,
+                endsWhenPrimaryComplete = true,
+                mapId = MapIds.CloseQuartersDrill,
+                enemyTypeName = "Dummy",
+                primaryObjective = new ObjectiveDefinition(
+                    objectiveId: "training_close_quarters_primary",
+                    description: "Survive 3 rounds",
+                    condition: new SurvivalCondition(requiredTurns: 3),
+                    reward: new MissionReward(),
+                    isPrimary: true
+                )
+            }},
+            // TR-14 Execution (M29): two Executioners strike Meharel; the first kills her, so the second retargets or defends
+            { EncounterIds.TrainingExecution, new EncounterData(
+                EncounterIds.TrainingExecution,
+                "TR-14 Execution",
+                2,
+                "Training: two Executioners beside the squad for enemy target-down checks"
+            )
+            {
+                isTraining = true,
+                endsWhenPrimaryComplete = true,
+                mapId = MapIds.ExecutionDrill,
+                enemyTypeName = "Executioner",
+                primaryObjective = new ObjectiveDefinition(
+                    objectiveId: "training_execution_primary",
+                    description: "Survive 3 rounds",
+                    condition: new SurvivalCondition(requiredTurns: 3),
+                    reward: new MissionReward(),
+                    isPrimary: true
+                )
+            }},
         };
 
     public static EncounterData Get(string id)

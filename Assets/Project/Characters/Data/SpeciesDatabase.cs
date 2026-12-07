@@ -7,6 +7,16 @@ public static class SpeciesDatabase
     public static Dictionary<string, SpeciesDefinition> Definitions =
         new Dictionary<string, SpeciesDefinition>()
         {
+            { SpeciesIds.Promethean, new SpeciesDefinition(
+                speciesId:   SpeciesIds.Promethean,
+                displayName: "Promethean",
+                description: "Homo sapiens. Baseline humanity, the genome every Project Prometheus genotype was engineered " +
+                             "from. Prometheans trade the specialised gifts of the genotypes for adaptability."
+                //DEFERRED (sourcebook species pass): remaining Promethean traits
+            )
+            {
+                flexibleAttributeBonus = 2 //+2 to one attribute of the player's choice
+            } },
             { SpeciesIds.Delphin, new SpeciesDefinition(
                 speciesId: SpeciesIds.Delphin,
                 displayName: "Delphin",

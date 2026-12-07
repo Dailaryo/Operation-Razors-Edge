@@ -149,7 +149,29 @@ public static class ActionDatabase
                 },
                 attackType: ActionDefinition.AttackType.None
             )},
-
+            
+            //DEFEND (fallback only, GDD 4.8.5): never on an action bar and never plannable by the squad or enemies.
+            //CombatResolver applies it when a planned action has no valid target at resolution (no costs paid).
+            //+2 dodge to Defense until the end phase: Fighting Defensively's bonus without the attack penalty.
+            //Stacks with Fighting Defensively and Total Defense (separate named dodge bonuses)
+            { ActionIds.DefendFallback, new ActionDefinition(
+                ActionIds.DefendFallback,
+                TargetType.None,
+                false,
+                0,
+                0,
+                cooldown: 0,
+                dealsDamage: false,
+                targetingMode: ActionDefinition.TargetingMode.None,
+                category: ActionDefinition.ActionCategory.Standard,
+                effects: new List<IActionEffect>
+                {
+                    new ApplySelfStatusEffectEffect(unit =>
+                        new TimedStatModifierEffect("Defend", 1,
+                            new StatModifier(StatType.Defense, 2, 1f, "Defend", StatModifier.BonusType.Dodge)))
+                },
+                attackType: ActionDefinition.AttackType.None
+            ) { displayName = "Defend" } },
             { ActionIds.Feint, new ActionDefinition(
                 ActionIds.Feint,
                 TargetType.Enemy,
@@ -239,7 +261,7 @@ public static class ActionDatabase
                     new TreatInjuryEffect()
                 },
                 attackType: ActionDefinition.AttackType.None
-            )},
+            ) { retargetHP = ActionDefinition.RetargetHP.Lowest } },
             { ActionIds.Hide, new ActionDefinition(
                 ActionIds.Hide,
                 TargetType.None,
@@ -359,7 +381,7 @@ public static class ActionDatabase
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false,
                 resourceCost:   1
-            )},
+            ) { retargetHP = ActionDefinition.RetargetHP.Lowest } },
 
             { ActionIds.FullSpectrumInterface, new ActionDefinition(
                 actionID:       ActionIds.FullSpectrumInterface,
@@ -1283,7 +1305,7 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false
-            )},
+            ) { retargetHP = ActionDefinition.RetargetHP.Lowest } },
 
             { ActionIds.MinorMedicalMiracle, new ActionDefinition(
                 actionID:       ActionIds.MinorMedicalMiracle,
@@ -1301,7 +1323,7 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false
-            )},
+            ) { retargetHP = ActionDefinition.RetargetHP.Lowest } },
 
             { ActionIds.MedicalMiracle, new ActionDefinition(
                 actionID:       ActionIds.MedicalMiracle,
@@ -1319,7 +1341,7 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false
-            )},
+            ) { retargetHP = ActionDefinition.RetargetHP.Lowest } },
 
             { ActionIds.TSStabilize, new ActionDefinition(
                 actionID:       ActionIds.TSStabilize,
@@ -1337,7 +1359,7 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false
-            ) { displayName = "Stabilize" } },
+            ) { displayName = "Stabilize", retargetHP = ActionDefinition.RetargetHP.Lowest } },
             { ActionIds.TSMassTriage, new ActionDefinition(
                 actionID:       ActionIds.TSMassTriage,
                 targetType:     TargetType.None,
@@ -1371,7 +1393,7 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false
-            ) { displayName = "Battlefield Patch" } },
+            ) { displayName = "Battlefield Patch", retargetHP = ActionDefinition.RetargetHP.Lowest } },
             { ActionIds.CMRevive, new ActionDefinition(
                 actionID:       ActionIds.CMRevive,
                 targetType:     TargetType.Ally,
@@ -1388,7 +1410,7 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false
-            ) { displayName = "Revive" } },
+            ) { displayName = "Revive", retargetHP = ActionDefinition.RetargetHP.Lowest } },
             { ActionIds.CMPriorityPatient, new ActionDefinition(
                 actionID:       ActionIds.CMPriorityPatient,
                 targetType:     TargetType.Ally,
@@ -1405,7 +1427,7 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false
-            ) { displayName = "Priority Patient" } },
+            ) { displayName = "Priority Patient", retargetHP = ActionDefinition.RetargetHP.Lowest } },
             { ActionIds.CMMedicApotheosis, new ActionDefinition(
                 actionID:       ActionIds.CMMedicApotheosis,
                 targetType:     TargetType.None,

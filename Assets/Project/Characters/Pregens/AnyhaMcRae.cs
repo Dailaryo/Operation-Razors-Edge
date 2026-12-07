@@ -8,8 +8,7 @@ public static class AnyhaMcRae
         var data = new CharacterData(
             id: PregenIds.AnyhaMcRae,
             name: "Anyha McRae",
-            hp: 5,    // d6 (6) + END mod (-1)
-            initiative: 2     // AGI mod +2; Improved Initiative adds +4
+            hp: 8    // overwritten by BuildToLevel: d6 maximum (6) + END mod (+2)
         );
 
         // Identity
@@ -20,13 +19,14 @@ public static class AnyhaMcRae
         data.level = 1;
 
         // Ability Scores
-        // 25-point buy, before species modifiers (Phytonian +2 AGI, -2 END, applied by SpeciesDefinition)
-        data.power = 9;
+        // 25-point buy (Pathfinder costs), before species modifiers (Phytonian +2 AGI, -2 END, applied by SpeciesDefinition).
+        // Route (BuildRoute) predates this buy and is reworked in the sourcebook class passes
+        data.power = 7;
         data.agility = 12;
-        data.endurance = 10;
-        data.cognition = 14;
-        data.insight = 10;
-        data.presence = 16;
+        data.endurance = 16;
+        data.cognition = 8;
+        data.insight = 12;
+        data.presence = 18;
 
         // Background selections
         // Psychic (choose 2): Diplomacy and SenseMotive are already class skills → +1 competence each.

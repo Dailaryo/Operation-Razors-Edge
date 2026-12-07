@@ -9,7 +9,6 @@ public struct ScaledStatBlock
     public int cognition;
     public int insight;
     public int presence;
-    public int initiative;
     public int xpValue;
 
     public float difficultyModifier;

@@ -76,6 +76,22 @@ public static class ZoneDatabase
                     ZoneEventIds.TrainingLargeTarget
                 }
             }},
+
+            { ZoneIds.TrainingM29, new ZoneDefinition(
+                ZoneIds.TrainingM29,
+                "M29 Drills",
+                ZoneDefinition.ZoneType.Hostile
+            )
+            {
+                encounterIds = new List<string>
+                {
+                    ZoneEventIds.TrainingRetarget,
+                    ZoneEventIds.TrainingMovement,
+                    ZoneEventIds.TrainingInitiativeTies,
+                    ZoneEventIds.TrainingCloseQuarters,
+                    ZoneEventIds.TrainingExecution
+                }
+            }},
         };
 
     public static ZoneDefinition Get(string id)

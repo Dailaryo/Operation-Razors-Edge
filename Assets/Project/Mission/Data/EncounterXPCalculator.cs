@@ -35,22 +35,28 @@ public static class EncounterXPCalculator
         return 0;
     }
 
-    // Builds a per-character XP map for the whole squad against one encounter level.
-    // Returns a Dictionary keyed by characterId for use in GrantXPToSquadScaled().
-    public static Dictionary<string, int> CalculateForSquad(
-        int baseXP,
-        int encounterLevel,
-        List<CharacterData> squad)
+    // XP pool (GDD 3.2): the encounter's authored xpReward when set, otherwise the sum of the xpValue of every enemy
+    // spawned in the encounter (reinforcements included; dead and removed enemies still count)
+    public static int GetPool(EncounterData encounter, List<Unit> spawnedEnemies)
+    {
+        if (encounter.xpReward > 0) return encounter.xpReward;
+
+        int pool = 0;
+        foreach (Unit enemy in spawnedEnemies) pool += enemy.xpValue;
+        return pool;
+    }
+
+    // Survivors share the pool (GDD 3.2): the pool divided by the number of survivors, rounded down, then scaled per
+    // survivor by the level-gap table. Returns a Dictionary keyed by characterId for GrantXPToSquadScaled()
+    public static Dictionary<string, int> CalculateShares(int pool, int encounterLevel, List<CharacterData> survivors)
     {
         var result = new Dictionary<string, int>();
+        if (survivors.Count == 0) return result;
 
-        foreach (CharacterData character in squad)
-        {
-            if (character.isIncapacitated) continue;
+        int share = pool / survivors.Count;
 
-            int scaled = Calculate(baseXP, encounterLevel, character.level);
-            result[character.characterId] = scaled;
-        }
+        foreach (CharacterData character in survivors)
+            result[character.characterId] = Calculate(share, encounterLevel, character.level);
 
         return result;
     }

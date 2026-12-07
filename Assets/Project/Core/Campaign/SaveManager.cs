@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Unity.VisualScripting;
 using UnityEngine;
 
 public static class SaveManager
 {
     private static string SavePath => Path.Combine(Application.persistentDataPath, "savegame.json");
+
+    //M31 (D7): why the last Load failed, for the Main Menu to show. Null after a successful load
+    public static string LastLoadMessage { get; private set; }
 
     //Serializable DTOs
     [System.Serializable]
@@ -15,6 +17,7 @@ public static class SaveManager
         public int saveVersion;
         public int currentActIndex;
         public int creditBalance;
+        public int squadRespecCount; //older saves load as 0
         public List<PlanetSaveData> planets = new List<PlanetSaveData>();
         public List<FlagSaveData> flags = new List<FlagSaveData>();
         public List<CharacterSaveData> squad = new List<CharacterSaveData>();
@@ -29,7 +32,7 @@ public static class SaveManager
     {
         public string planetId;
         public int accessibility; //stored as int, cast to enum on load
-        
+
         //Exploration state
         public List<string> unlockedZones = new List<string>();
         public List<string> completedEncounters = new List<string>();
@@ -67,14 +70,35 @@ public static class SaveManager
     [System.Serializable]
     public class CharacterSaveData
     {
-        //Any field added here must also be added to CharacterSnapshot, SnapshotSaveData and CharacterData.ResetToLevelOne()
+        //M31 identity (V3): the character is rebuilt from these on load (BuildFromSave). Not snapshotted: identity only
+        //changes at the Hub, which takes a fresh snapshot
         public string characterId;
+        public string name;
+        public string portraitId;
+        public string speciesId;
+        public string classId;
+        public string backgroundId;
+        public string backgroundFeatChoice;
+        public List<string> backgroundSkillChoices = new List<string>(); //SkillType names
+        public string speciesBonusAttribute; //StatType name; "" = none (JsonUtility can't store a nullable)
+        public int power;     //base scores, before species modifiers and ability increases
+        public int agility;
+        public int endurance;
+        public int cognition;
+        public int insight;
+        public int presence;
+
+        //Progression: any field added below must also be added to CharacterSnapshot, SnapshotSaveData and
+        //CharacterData.ResetToLevelOne()
         public int hpDamage;
         public int baseMaxHP;
+        public List<int> hitDieRolls = new List<int>();
+        public int pendingHitDieRoll;
         public int level;
         public int xp;
         public int xpToNextLevel;
         public int featPointsAvailable;
+        public int bonusFeatPointsAvailable;
         public int skillRanksAvailable;
         public int powerPointsSpent;
         public int zeroLevelUsesSpent;
@@ -82,6 +106,7 @@ public static class SaveManager
         public List<string> equippedFeatIds = new List<string>();
         public List<string> baseActionIds = new List<string>();
         public List<string> knownPowerIds = new List<string>();
+        public List<int> forfeitedPowerSlots = new List<int>();
         public List<SkillRankEntry> skillRanks = new List<SkillRankEntry>();
         public List<EquippedItemEntry> equippedItems = new List<EquippedItemEntry>();
         public List<ASIEntry> abilityScoreIncreases = new List<ASIEntry>();
@@ -89,10 +114,10 @@ public static class SaveManager
         public bool incapacitatedWithoutRollback;
         public bool defensiveManifesting;
         public int psionicResistance;
+        public bool followsRoute = true; //older saves without the field load as still on the route
         public int respecCount;
         public int cyberneticCapacityBonus;
         public int mutationPointsSpent;
-        public bool levelUpPending;
         public List<string> unlockedActions = new List<string>();
         public List<string> unlockedFeatIds = new List<string>();
         public List<string> takenChoiceOptionIds = new List<string>();
@@ -168,11 +193,13 @@ public static class SaveManager
         public string characterId;
 
         public int hpDamage;
+        public List<int> hitDieRolls = new List<int>();
         public int baseMaxHP;
         public int level;
         public int xp;
         public int xpToNextLevel;
         public int featPointsAvailable;
+        public int bonusFeatPointsAvailable;
         public int skillRanksAvailable;
         public int manifesterLevel;
         public int psionicResistance;
@@ -185,6 +212,7 @@ public static class SaveManager
         public List<string> unlockedActions = new List<string>();
         public List<string> unlockedPassiveIds = new List<string>();
         public List<string> knownPowerIds = new List<string>();
+        public List<int> forfeitedPowerSlots = new List<int>();
         public List<string> preparedPowerIds = new List<string>();
         public List<string> classSkills = new List<string>(); //SkillType names
 
@@ -248,17 +276,35 @@ public static class SaveManager
             var charSave = new CharacterSaveData
             {
                 characterId = character.characterId,
+                name = character.name,
+                portraitId = character.portraitId,
+                speciesId = character.speciesId,
+                classId = character.classId,
+                backgroundId = character.backgroundId,
+                backgroundFeatChoice = character.backgroundFeatChoice,
+                speciesBonusAttribute = character.speciesBonusAttribute.HasValue
+                    ? character.speciesBonusAttribute.Value.ToString() : "",
+                power = character.power,
+                agility = character.agility,
+                endurance = character.endurance,
+                cognition = character.cognition,
+                insight = character.insight,
+                presence = character.presence,
                 hpDamage = character.hpDamage,
+                hitDieRolls = new List<int>(character.hitDieRolls),
+                pendingHitDieRoll = character.pendingHitDieRoll,
                 baseMaxHP = character.baseMaxHP,
                 level = character.level,
                 xp = character.xp,
                 xpToNextLevel = character.xpToNextLevel,
                 featPointsAvailable = character.featPointsAvailable,
+                bonusFeatPointsAvailable = character.bonusFeatPointsAvailable,
                 skillRanksAvailable = character.skillRanksAvailable,
                 powerPointsSpent = character.powerPointsSpent,
                 zeroLevelUsesSpent = character.zeroLevelUsesSpent,
                 manifesterLevel = character.manifesterLevel,
                 knownPowerIds = new List<string>(character.knownPowerIds),
+                forfeitedPowerSlots = new List<int>(character.forfeitedPowerSlots),
                 equippedFeatIds = new List<string>(character.equippedFeatIds),
                 baseActionIds = new List<string>(character.baseActionIds),
                 isIncapacitated = character.isIncapacitated,
@@ -266,9 +312,9 @@ public static class SaveManager
                 defensiveManifesting = character.defensiveManifesting,
                 psionicResistance = character.psionicResistance,
                 respecCount = character.respecCount,
+                followsRoute = character.followsRoute,
                 cyberneticCapacityBonus = character.cyberneticCapacityBonus,
                 mutationPointsSpent = character.mutationPointsSpent,
-                levelUpPending = character.levelUpPending,
                 unlockedActions = new List<string>(character.unlockedActions),
                 unlockedFeatIds = new List<string>(character.unlockedFeatIds),
                 takenChoiceOptionIds = new List<string>(character.takenChoiceOptionIds),
@@ -307,6 +353,9 @@ public static class SaveManager
             foreach (var skill in character.classSkills)
                 charSave.classSkills.Add(skill.ToString());
 
+            foreach (var skill in character.backgroundSkillChoices)
+                charSave.backgroundSkillChoices.Add(skill.ToString());
+
             foreach (var mod in character.backgroundSkillBonuses)
             {
                 charSave.backgroundSkillBonuses.Add(new StatModifierEntry
@@ -333,6 +382,7 @@ public static class SaveManager
 
         //Inventory
         data.creditBalance = SquadManager.Instance.creditBalance.credits;
+        data.squadRespecCount = SquadManager.Instance.squadRespecCount;
         data.shipInventory = new List<ItemInstanceSaveData>();
         foreach (var inst in ShipInventory.GetAll())
             data.shipInventory.Add(ItemInstanceSaveData.From(inst));
@@ -349,8 +399,9 @@ public static class SaveManager
 
     //Load
 
-    public static bool Load(CampaignData campaign, List<CharacterData> squad)
+    public static bool Load(CampaignData campaign)
     {
+        LastLoadMessage = null;
         if (GameFlowManager.Instance != null &&
             GameFlowManager.Instance.currentState == GameFlowManager.GameState.Combat)
         {
@@ -369,6 +420,7 @@ public static class SaveManager
 
         if (data == null)
         {
+            LastLoadMessage = "The save file couldn't be read.";
             Debug.LogWarning("[SaveManager] Failed to parse save file");
             return false;
         }
@@ -376,19 +428,21 @@ public static class SaveManager
         // Future-version guard: saves written by a newer build cannot be loaded
         if (data.saveVersion > SaveVersion.Current)
         {
+            LastLoadMessage = "That save was made by a newer version of the game and can't be loaded.";
             Debug.LogWarning($"[SaveManager] Save version {data.saveVersion} is newer than current ({SaveVersion.Current}). Cannot load.");
             return false;
         }
 
-        // Migration: bring save up to current version
-        while (data.saveVersion < SaveVersion.Current)
+        //D7: saves from before V3 hold no character identity and aren't migrated. The file is kept (the next save
+        //overwrites it); the load is refused and the Main Menu shows why
+        if (data.saveVersion < SaveVersion.V3)
         {
-            switch (data.saveVersion)
-            {
-                case 0: MigrateV0ToV1(data); break;
-            }
-            data.saveVersion++;
+            LastLoadMessage = "That save was made by an older version of the game and can't be loaded.";
+            Debug.LogWarning($"[SaveManager] Save version {data.saveVersion} predates V{SaveVersion.V3}");
+            return false;
         }
+
+        //Migrations from V3 onward go here when a later version changes the format
 
         //Campaign state
         campaign.currentActIndex = data.currentActIndex;
@@ -417,82 +471,16 @@ public static class SaveManager
         //Journal
         if (data.journal != null) NarrativeJournal.LoadEntries(data.journal);
 
-        //Squad
+        //Squad (M31): rebuilt from the save in saved order, each from its identity, then given its saved progression
+        var loadedSquad = new List<CharacterData>();
         foreach (var charSave in data.squad)
         {
-            CharacterData character = squad.Find(c => c.characterId == charSave.characterId);
+            CharacterData character = BuildFromSave(charSave);
             if (character == null) continue;
 
-            character.hpDamage = charSave.hpDamage;
-            character.baseMaxHP = charSave.baseMaxHP;
-            character.level = charSave.level;
-            character.xp = charSave.xp;
-            character.xpToNextLevel = charSave.xpToNextLevel;
-            character.featPointsAvailable = charSave.featPointsAvailable;
-            character.skillRanksAvailable = charSave.skillRanksAvailable;
-            character.powerPointsSpent = charSave.powerPointsSpent;
-            character.zeroLevelUsesSpent = charSave.zeroLevelUsesSpent;
-            character.equippedFeatIds = new List<string>(charSave.equippedFeatIds);
-            character.baseActionIds = new List<string>(charSave.baseActionIds);
-            character.isIncapacitated = charSave.isIncapacitated;
-            character.incapacitatedWithoutRollback = charSave.incapacitatedWithoutRollback;
-            character.defensiveManifesting = charSave.defensiveManifesting;
-
-            character.skillRanks.Clear();
-            foreach (var entry in charSave.skillRanks)
-            {
-                if (System.Enum.TryParse(entry.skillType, out SkillType skillType))
-                    character.skillRanks[skillType] = entry.ranks;
-            }
-
-            character.equippedItemIds.Clear();
-            foreach (var entry in charSave.equippedItems)
-            {
-                if (System.Enum.TryParse(entry.slot, out EquipmentSlot slot) && entry.instance != null)
-                {
-                    character.equippedItemIds[slot] = entry.instance.ToInstance();
-                }
-            }
-
-            character.abilityScoreIncreases.Clear();
-            foreach (var entry in charSave.abilityScoreIncreases)
-            {
-                if (System.Enum.TryParse(entry.statType, out StatType statType))
-                    character.abilityScoreIncreases[statType] = entry.value;
-            }
-
-            character.manifesterLevel = charSave.manifesterLevel;
-            character.psionicResistance = charSave.psionicResistance;
-            character.respecCount = charSave.respecCount;
-            character.cyberneticCapacityBonus = charSave.cyberneticCapacityBonus;
-            character.mutationPointsSpent = charSave.mutationPointsSpent;
-            character.levelUpPending = charSave.levelUpPending;
-
-            character.knownPowerIds = new List<string>(charSave.knownPowerIds);
-            character.unlockedActions = new List<string>(charSave.unlockedActions);
-            character.unlockedFeatIds = new List<string>(charSave.unlockedFeatIds);
-            character.takenChoiceOptionIds = new List<string>(charSave.takenChoiceOptionIds);
-            character.pendingChoiceNodeIds = new List<string>(charSave.pendingChoiceNodeIds);
-            character.unlockedPassiveIds = new List<string>(charSave.unlockedPassiveIds);
-            character.preparedPowerIds = new List<string>(charSave.preparedPowerIds);
-
-            character.classSkills.Clear();
-            foreach (var name in charSave.classSkills)
-            {
-                if (System.Enum.TryParse(name, out SkillType skill))
-                    character.classSkills.Add(skill);
-            }
-
-            character.backgroundSkillBonuses.Clear();
-            foreach (var entry in charSave.backgroundSkillBonuses)
-            {
-                if (System.Enum.TryParse(entry.stat, out StatType stat) &&
-                    System.Enum.TryParse(entry.bonusType, out StatModifier.BonusType bonusType))
-                {
-                    character.backgroundSkillBonuses.Add(
-                        new StatModifier(stat, entry.flatBonus, entry.multiplier, entry.source, bonusType));
-                }
-            }
+            ApplyProgression(character, charSave);
+            loadedSquad.Add(character);
+            Debug.Log($"[SaveManager] Loaded {character.name} ({character.characterId}), level {character.level}");
         }
 
         //Inventory
@@ -505,8 +493,10 @@ public static class SaveManager
             SquadManager.Instance.squadInventory.AddItem(saved.ToInstance());
         SquadManager.Instance.creditBalance = new CreditBalance();
         SquadManager.Instance.creditBalance.Add(data.creditBalance);
+        SquadManager.Instance.squadRespecCount = data.squadRespecCount;
 
-        SquadManager.Instance.CreateRuntimeSquad();
+        //Replaces the roster with the loaded squad and rebuilds the runtime squad (capturing fresh snapshots)
+        SquadManager.Instance.SetSquad(loadedSquad);
 
         //Overwrite the snapshots CreateRuntimeSquad just recaptured with the saved deployment snapshots
         foreach (var snapSave in data.deploymentSnapshots)
@@ -531,6 +521,127 @@ public static class SaveManager
         return File.Exists(SavePath);
     }
 
+    //M31: a squad character rebuilt from its saved identity to level 0 (species, class skills and feats, background),
+    //the same way creation and respec build one. ApplyProgression then restores everything gained after that.
+    //Null when the identity is incomplete
+    private static CharacterData BuildFromSave(CharacterSaveData save)
+    {
+        if (string.IsNullOrEmpty(save.characterId) || string.IsNullOrEmpty(save.speciesId) ||
+            string.IsNullOrEmpty(save.classId) || string.IsNullOrEmpty(save.backgroundId))
+        {
+            Debug.LogWarning($"[SaveManager] Saved character '{save.characterId}' ({save.name}) is missing identity data: skipped");
+            return null;
+        }
+
+        var character = new CharacterData(save.characterId, save.name, 0)
+        {
+            portraitId = string.IsNullOrEmpty(save.portraitId) ? save.characterId : save.portraitId,
+            speciesId = save.speciesId,
+            classId = save.classId,
+            backgroundId = save.backgroundId,
+            backgroundFeatChoice = save.backgroundFeatChoice ?? "",
+            power = save.power,
+            agility = save.agility,
+            endurance = save.endurance,
+            cognition = save.cognition,
+            insight = save.insight,
+            presence = save.presence,
+            isEnemy = false
+        };
+
+        foreach (var name in save.backgroundSkillChoices)
+        {
+            if (System.Enum.TryParse(name, out SkillType skill))
+                character.backgroundSkillChoices.Add(skill);
+        }
+
+        if (!string.IsNullOrEmpty(save.speciesBonusAttribute) &&
+            System.Enum.TryParse(save.speciesBonusAttribute, out StatType bonus))
+            character.speciesBonusAttribute = bonus;
+
+        CharacterBuilder.BuildToLevel(character, 0);
+        return character;
+    }
+
+    //Everything a character gained after level 0, written over the rebuilt identity
+    private static void ApplyProgression(CharacterData character, CharacterSaveData charSave)
+    {
+        character.hpDamage = charSave.hpDamage;
+        character.baseMaxHP = charSave.baseMaxHP;
+        character.hitDieRolls = new List<int>(charSave.hitDieRolls ?? new List<int>());
+        character.pendingHitDieRoll = charSave.pendingHitDieRoll;
+        character.level = charSave.level;
+        character.xp = charSave.xp;
+        character.xpToNextLevel = charSave.xpToNextLevel;
+        character.featPointsAvailable = charSave.featPointsAvailable;
+        character.bonusFeatPointsAvailable = charSave.bonusFeatPointsAvailable;
+        character.skillRanksAvailable = charSave.skillRanksAvailable;
+        character.powerPointsSpent = charSave.powerPointsSpent;
+        character.zeroLevelUsesSpent = charSave.zeroLevelUsesSpent;
+        character.equippedFeatIds = new List<string>(charSave.equippedFeatIds);
+        character.baseActionIds = new List<string>(charSave.baseActionIds);
+        character.isIncapacitated = charSave.isIncapacitated;
+        character.incapacitatedWithoutRollback = charSave.incapacitatedWithoutRollback;
+        character.defensiveManifesting = charSave.defensiveManifesting;
+
+        character.skillRanks.Clear();
+        foreach (var entry in charSave.skillRanks)
+        {
+            if (System.Enum.TryParse(entry.skillType, out SkillType skillType))
+                character.skillRanks[skillType] = entry.ranks;
+        }
+
+        character.equippedItemIds.Clear();
+        foreach (var entry in charSave.equippedItems)
+        {
+            if (System.Enum.TryParse(entry.slot, out EquipmentSlot slot) && entry.instance != null)
+            {
+                character.equippedItemIds[slot] = entry.instance.ToInstance();
+            }
+        }
+
+        character.abilityScoreIncreases.Clear();
+        foreach (var entry in charSave.abilityScoreIncreases)
+        {
+            if (System.Enum.TryParse(entry.statType, out StatType statType))
+                character.abilityScoreIncreases[statType] = entry.value;
+        }
+
+        character.manifesterLevel = charSave.manifesterLevel;
+        character.psionicResistance = charSave.psionicResistance;
+        character.respecCount = charSave.respecCount;
+        character.followsRoute = charSave.followsRoute;
+        character.cyberneticCapacityBonus = charSave.cyberneticCapacityBonus;
+        character.mutationPointsSpent = charSave.mutationPointsSpent;
+
+        character.knownPowerIds = new List<string>(charSave.knownPowerIds);
+        character.forfeitedPowerSlots = new List<int>(charSave.forfeitedPowerSlots ?? new List<int>());
+        character.unlockedActions = new List<string>(charSave.unlockedActions);
+        character.unlockedFeatIds = new List<string>(charSave.unlockedFeatIds);
+        character.takenChoiceOptionIds = new List<string>(charSave.takenChoiceOptionIds);
+        character.pendingChoiceNodeIds = new List<string>(charSave.pendingChoiceNodeIds);
+        character.unlockedPassiveIds = new List<string>(charSave.unlockedPassiveIds);
+        character.preparedPowerIds = new List<string>(charSave.preparedPowerIds);
+
+        character.classSkills.Clear();
+        foreach (var name in charSave.classSkills)
+        {
+            if (System.Enum.TryParse(name, out SkillType skill))
+                character.classSkills.Add(skill);
+        }
+
+        character.backgroundSkillBonuses.Clear();
+        foreach (var entry in charSave.backgroundSkillBonuses)
+        {
+            if (System.Enum.TryParse(entry.stat, out StatType stat) &&
+                System.Enum.TryParse(entry.bonusType, out StatModifier.BonusType bonusType))
+            {
+                character.backgroundSkillBonuses.Add(
+                    new StatModifier(stat, entry.flatBonus, entry.multiplier, entry.source, bonusType));
+            }
+        }
+    }
+
     private static SnapshotSaveData ToSnapshotSaveData(string characterId, CharacterSnapshot snap)
     {
         var save = new SnapshotSaveData
@@ -538,9 +649,11 @@ public static class SaveManager
             characterId = characterId,
             hpDamage = snap.hpDamage,
             baseMaxHP = snap.baseMaxHP,
+            hitDieRolls = new List<int>(snap.hitDieRolls),
             level = snap.level,
             xp = snap.xp,
             xpToNextLevel = snap.xpToNextLevel,
+            bonusFeatPointsAvailable = snap.bonusFeatPointsAvailable,
             featPointsAvailable = snap.featPointsAvailable,
             skillRanksAvailable = snap.skillRanksAvailable,
             manifesterLevel = snap.manifesterLevel,
@@ -554,6 +667,7 @@ public static class SaveManager
             unlockedActions = new List<string>(snap.unlockedActions),
             unlockedPassiveIds = new List<string>(snap.unlockedPassiveIds),
             knownPowerIds = new List<string>(snap.knownPowerIds),
+            forfeitedPowerSlots = new List<int>(snap.forfeitedPowerSlots ?? new List<int>()),
             preparedPowerIds = new List<string>(snap.preparedPowerIds)
         };
 
@@ -602,10 +716,12 @@ public static class SaveManager
         {
             hpDamage = save.hpDamage,
             baseMaxHP = save.baseMaxHP,
+            hitDieRolls = new List<int>(save.hitDieRolls ?? new List<int>()),
             level = save.level,
             xp = save.xp,
             xpToNextLevel = save.xpToNextLevel,
             featPointsAvailable = save.featPointsAvailable,
+            bonusFeatPointsAvailable = save.bonusFeatPointsAvailable,
             skillRanksAvailable = save.skillRanksAvailable,
             manifesterLevel = save.manifesterLevel,
             psionicResistance = save.psionicResistance,
@@ -618,6 +734,7 @@ public static class SaveManager
             unlockedActions = new List<string>(save.unlockedActions),
             unlockedPassiveIds = new List<string>(save.unlockedPassiveIds),
             knownPowerIds = new List<string>(save.knownPowerIds),
+            forfeitedPowerSlots = new List<int>(save.forfeitedPowerSlots ?? new List<int>()),
             preparedPowerIds = new List<string>(save.preparedPowerIds),
             classSkills = new List<SkillType>(),
             backgroundSkillBonuses = new List<StatModifier>(),
@@ -669,14 +786,5 @@ public static class SaveManager
         }
 
         return snap;
-    }
-
-    private static void MigrateV0ToV1(SaveData data)
-    {
-        // abilityScoreIncreases added in V1.
-        // JsonUtility deserializes the missing field as an empty list,
-        // which correctly maps to an empty dictionary on load.
-        // No structural action required.
-        Debug.Log("[SaveManager] Migrated save from V0 to V1");
     }
 }

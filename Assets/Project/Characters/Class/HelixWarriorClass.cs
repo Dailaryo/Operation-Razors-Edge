@@ -11,7 +11,7 @@ public static class HelixWarriorClass
             diplayName: "Helix Warrior",
             statBias: StatType.Power,
             babProgression: BABProgression.ThreeQuarters,
-            hpPerLevel: 10,
+            hitDie: 10,
             skillRanksPerLevel: 3,
             resolveSave: SaveProgression.Good,
             responseSave: SaveProgression.Poor,

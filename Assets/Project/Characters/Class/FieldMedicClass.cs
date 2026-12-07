@@ -11,7 +11,7 @@ public static class FieldMedicClass
             diplayName:        "Field Medic",
             statBias:          StatType.Insight,
             babProgression:    BABProgression.Half,
-            hpPerLevel:        8,
+            hitDie:             8,
             skillRanksPerLevel: 3,
             resolveSave:       SaveProgression.Good,
             responseSave:      SaveProgression.Poor,

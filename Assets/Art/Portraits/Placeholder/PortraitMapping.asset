@@ -25,4 +25,21 @@ MonoBehaviour:
     sprite: {fileID: -8993196133616880991, guid: f2be4f678cfabcd4394c2c43ca40d32e, type: 3}
   - id: anyha_mcrae
     sprite: {fileID: 8741466176644101096, guid: 019c888e94913464ab3509d8a31a3f57, type: 3}
+  customPortraits:
+  - id: custom_portrait_01
+    sprite: {fileID: 21300000, guid: 56379d4d38218594c91af4905c4f982f, type: 3}
+  - id: custom_portrait_02
+    sprite: {fileID: 21300000, guid: 5c6e8c70724f299438a61f3cb42d5a38, type: 3}
+  - id: custom_portrait_03
+    sprite: {fileID: 21300000, guid: c4008516fad57c74fb9f61ae7f1d7198, type: 3}
+  - id: custom_portrait_04
+    sprite: {fileID: 21300000, guid: f979f4520b7ebc64690942d0d22e649e, type: 3}
+  - id: custom_portrait_05
+    sprite: {fileID: 21300000, guid: 9eac56def25eb7e4eac3b767d4680c68, type: 3}
+  - id: custom_portrait_06
+    sprite: {fileID: 21300000, guid: c59f043381353c24196ebc00e4c91bc6, type: 3}
+  - id: custom_portrait_07
+    sprite: {fileID: 21300000, guid: 9b8fabf0942fc4049bc40dd4dca9bdb3, type: 3}
+  - id: custom_portrait_08
+    sprite: {fileID: 21300000, guid: 1a340fdd6e5b05944b642cd2ae23afef, type: 3}
   fallbackAlly: {fileID: -1713648763331287605, guid: 334d1cae78c305141a4090677fc42502, type: 3}

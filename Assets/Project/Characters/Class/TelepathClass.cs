@@ -11,7 +11,7 @@ public static class TelepathClass
             diplayName: "Telepath",
             statBias: StatType.Presence,
             babProgression: BABProgression.Half,
-            hpPerLevel: 6,
+            hitDie: 6,
             skillRanksPerLevel: 3,
             resolveSave: SaveProgression.Poor,
             responseSave: SaveProgression.Poor,

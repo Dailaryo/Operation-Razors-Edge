@@ -8,8 +8,7 @@ public static class MeharelNueva
         var data = new CharacterData(
             id:         PregenIds.MeharelNueva,
             name:       "Meharel Nueva",
-            hp:         7,
-            initiative: 4
+            hp:         7
         );
 
         // Identity
@@ -20,13 +19,14 @@ public static class MeharelNueva
         data.level        = 1;
 
         // Ability Scores
-        // 25-point buy, before species modifiers (applied by SpeciesDefinition)
-        data.power     =  9;
-        data.agility   = 16;
-        data.endurance = 10;
+        // 25-point buy (Pathfinder costs), before species modifiers (applied by SpeciesDefinition).
+        // Route (BuildRoute) predates this buy and is reworked in the sourcebook class passes
+        data.power = 7;
+        data.agility = 18;
+        data.endurance = 12;
         data.cognition = 14;
-        data.insight   = 10;
-        data.presence  = 12;
+        data.insight = 12;
+        data.presence = 13;
 
         // Background selections
         // Criminal (choose 2): Stealth and DisableDevice are already class skills → +1 competence each.

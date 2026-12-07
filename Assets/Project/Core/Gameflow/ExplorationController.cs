@@ -317,16 +317,23 @@ public class ExplorationController : MonoBehaviour
         GameFlowManager.Instance.ReturnToHub();
     }
 
+    //M30: called by GameFlowManager.ResetSession (New Game, Continue/Load). Leaves no planet or stealth state
+    //behind from a game abandoned through Return to Main Menu
+    public void ResetExploration()
+    {
+        currentPlanet = null;
+        SquadStealthMode = false;
+    }
+
     //Save Integration
+    //DEFERRED (save milestone): autosave of planet state after each encounter is off.
+    //completedEncounters and unlockedZones still update in memory for the session
     void SaveCurrentPlanetState()
     {
-        // Triggers a full save through CampaignManager so planet state
-        // (completedEncounters, unlockedZones) is persisted immediately
-        // after each encounter rather than only on hub return.
-        if (CampaignManager.Instance != null)
-            SaveManager.Save(
-                CampaignManager.Instance.GetCampaignData(),
-                SquadManager.Instance.GetSquad());
+        //if (CampaignManager.Instance != null)
+        //    SaveManager.Save(
+        //        CampaignManager.Instance.GetCampaignData(),
+        //        SquadManager.Instance.GetSquad());
     }
 
     //Helpers

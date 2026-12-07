@@ -3,26 +3,19 @@ using UnityEngine;
 
 public static class NarrativeFlagManager
 {
+    //Flags live in memory only (M30): the save file stores them, Load restores them, New Game clears them.
+    //They used to be written to PlayerPrefs too, which leaked unsaved flags into later sessions,
+    //and ClearAll's PlayerPrefs.DeleteAll wiped the difficulty and other preferences
     private static Dictionary<string, int> Flags = new Dictionary<string, int>();
 
     public static void SetFlag(string key, int value)
     {
         Flags[key] = value;
-        PlayerPrefs.SetInt(key, value);
-        PlayerPrefs.Save();
     }
 
     public static int GetFlag(string key)
     {
         if (Flags.TryGetValue(key, out int cached)) return cached;
-
-        //Lazy load from PlayerPrefs if not in memory
-        if (PlayerPrefs.HasKey(key))
-        {
-            int stored = PlayerPrefs.GetInt(key);
-            Flags[key] = stored;
-            return stored;
-        }
 
         return 0;
     }
@@ -35,8 +28,6 @@ public static class NarrativeFlagManager
     public static void ClearAll()
     {
         Flags.Clear();
-        PlayerPrefs.DeleteAll();
-        PlayerPrefs.Save();
     }
 
     public static List<string> GetAllKeys()

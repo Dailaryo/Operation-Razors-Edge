@@ -23,6 +23,7 @@ public class ExplorationUIController : MonoBehaviour
     [SerializeField] private GameObject debugXpEntryRoot;   //Holds the input field and the Grant button
     [SerializeField] private TMP_InputField debugXpInput;
     [SerializeField] private Button debugXpGrantButton;
+    [SerializeField] private Toggle debugXpAutoApplyToggle; //On: banked levels apply at once through the pregen route
     [SerializeField] private Button debugRestoreButton;      //"Restore Squad": Training-only full rest
 
     [Header("Encounter Prompt")]
@@ -303,7 +304,8 @@ public class ExplorationUIController : MonoBehaviour
             return;
         }
 
-        SquadManager.Instance.DebugGrantXP(amount);
+        bool autoApply = debugXpAutoApplyToggle != null && debugXpAutoApplyToggle.isOn;
+        SquadManager.Instance.DebugGrantXP(amount, autoApply);
 
         debugXpInput.text = "";
         if (debugXpEntryRoot != null)

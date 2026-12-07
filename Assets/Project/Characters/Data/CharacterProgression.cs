@@ -7,6 +7,9 @@ public static class CharacterProgression
 
     public static HashSet<int> ASICadence = new HashSet<int> { 4, 8, 12, 16, 20 };
 
+    //Highest character level: XP keeps banking past it, but no further level can be gained
+    public const int MaxLevel = 20;
+
     public static bool IsFeatLevel(int level)
     {
         return FeatCadence.Contains(level);
@@ -47,7 +50,7 @@ public static class CharacterProgression
         var classDef = ClassDatabase.Get(data.classId);
 
         int ranksBefore = classDef != null ? data.GetSkillRanksPerLevel(classDef) : 0;
-        int hpBefore = classDef != null ? classDef.GetHPPerLevel(data) : 0;
+        int endModBefore = GetAbilityModifier(data.GetAttributeScore(StatType.Endurance));
 
         data.abilityScoreIncreases.TryGetValue(attribute, out int current);
         data.abilityScoreIncreases[attribute] = current + 1;
@@ -61,7 +64,9 @@ public static class CharacterProgression
             CombatLog.Add($"{data.name}: {attribute} increase grants {rankGain} retroactive skill rank(s)");
         }
 
-        int hpGain = (classDef.GetHPPerLevel(data) - hpBefore) * data.level;
+        //Endurance: recalculated from the stored hit die rolls (the minimum of 1 applies to each level)
+        int endModAfter = GetAbilityModifier(data.GetAttributeScore(StatType.Endurance));
+        int hpGain = data.GetHitPointsFromRolls(endModAfter) - data.GetHitPointsFromRolls(endModBefore);
         if (hpGain > 0)
         {
             data.baseMaxHP += hpGain;

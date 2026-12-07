@@ -63,4 +63,21 @@ public static class DistanceUtility
 
         return diagonalCost + cardinalSteps;
     }
+
+    //Movement cost of a walked path from start, step by step (alternating 1/2 diagonals along the path).
+    //Brutal Strike's distance actually moved this round
+    public static int PathCost(Vector2Int start, System.Collections.Generic.List<Vector2Int> path)
+    {
+        int cost = 0;
+        bool nextDiagonalIsCheap = true;
+        Vector2Int from = start;
+
+        foreach (Vector2Int step in path)
+        {
+            cost += DiagonalMoveCost(from, step, ref nextDiagonalIsCheap);
+            from = step;
+        }
+
+        return cost;
+    }
 }

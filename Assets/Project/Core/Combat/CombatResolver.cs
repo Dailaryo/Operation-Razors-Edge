@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Numerics;
 using UnityEngine;
 
 public class CombatResolver
@@ -12,6 +13,9 @@ public class CombatResolver
 
     public bool IsSimulation => isSimulation;
     public CombatManager Manager => manager;
+
+    //Real resolution: this round's actions in resolution order (set in ExecuteActions; chained moves)
+    List<CombatAction> resolvingActions;
 
     //True while a real round is being executed (not planning, not the end phase).
     //Unit.AddEffect reads it to decide whether an effect needs extending to cover the recipient's next turn
@@ -98,12 +102,10 @@ public class CombatResolver
 
     int GetActionPriority(CombatAction action)
     {
-        int baseInitiative = action.source.initiativeRoll;
-
+        int initiative = action.source.initiativeRoll;
         int actionPriority = GetActionSpeed(action.definition.actionID);
 
-        int total = baseInitiative + actionPriority;
-
+        int total = initiative + actionPriority;
         return total;
     }
 
@@ -138,16 +140,21 @@ public class CombatResolver
 
     void SortActions(List<CombatAction> actions)
     {
-        Dictionary<CombatAction, int> tieBreakers = new Dictionary<CombatAction, int>();
         Dictionary<CombatAction, int> priorities = new Dictionary<CombatAction, int>();
+        Dictionary<Unit, int> unitTieBreakers = new Dictionary<Unit, int>();
 
-        //Assign random tie-breakers and priorities once per turn (the sort compares each action many times)
+        //Priorities per action and one random tie-breaker per unit, assigned once per round
+        //(the sort compares each action many times)
         foreach (var action in actions)
         {
-            tieBreakers[action] = Random.Range(0, 10000);
             priorities[action] = GetActionPriority(action);
+            if (!unitTieBreakers.ContainsKey(action.source))
+                unitTieBreakers[action.source] = Random.Range(0, 10000);
         }
 
+        //Order (GDD 4.8.3): total priority (initiative + action speed); the same unit's actions in planned order;
+        //higher initiative modifier; the unit's random tie-breaker. Equal-priority actions from two units never
+        //interleave, so a unit's actions resolve back to back unless a defensive declaration moves one to the front
         actions.Sort((a, b) =>
         {
             int aPriority = priorities[a];
@@ -160,14 +167,18 @@ public class CombatResolver
             if (a.source == b.source)
                 return a.sequenceIndex.CompareTo(b.sequenceIndex);
 
-            //Stable tie-breaker
-            return tieBreakers[b].CompareTo(tieBreakers[a]);
+            if (a.source.initiativeModifier != b.source.initiativeModifier)
+                return b.source.initiativeModifier.CompareTo(a.source.initiativeModifier);
+
+            return unitTieBreakers[b.source].CompareTo(unitTieBreakers[a.source]);
         });
 
         //One line per action, in resolution order
         foreach (var action in actions)
             Debug.Log($"{action.source.unitName} action priority: initiative {action.source.initiativeRoll} " +
-                      $"+ speed {GetActionSpeed(action.definition.actionID)} = {priorities[action]} ({action.definition.DisplayName})");
+                      $"+ speed {GetActionSpeed(action.definition.actionID)} = {priorities[action]} " +
+                      $"(modifier {action.source.initiativeModifier}, tie-break {unitTieBreakers[action.source]}) " +
+                      $"({action.definition.DisplayName})");
     }
 
     IEnumerator ExecuteActions(List<CombatAction> actions)
@@ -214,9 +225,16 @@ public class CombatResolver
         //Reactions are armed for the round and fire from their trigger, not in initiative order
         ArmReactions(actions);
 
+        //This round's actions in resolution order (chained moves look up the unit's next action)
+        if (!isSimulation) resolvingActions = actions;
+
         //Count each unit's planned actions so effects can tell whether the unit still acts this round.
         //Every unit starts at 0, so a unit with nothing planned counts as having no actions left
-        foreach (Unit unit in manager.GetAllUnits()) unit.pendingActionCount = 0;
+        foreach (Unit unit in manager.GetAllUnits())
+        {
+            unit.pendingActionCount = 0;
+            if (!isSimulation) unit.tilesMovedThisRound = 0;
+        }
         foreach (CombatAction planned in actions)
             if (!planned.isReaction) planned.source.pendingActionCount++;
 
@@ -264,7 +282,10 @@ public class CombatResolver
                     CombatLog.Add($"{action.source.unitName} is no longer flat-footed.");
                 }
 
-                ExecuteAction(action);
+                //Target re-check (GDD 4.8.5): before ExecuteAction, so nothing is paid for an action that can't go
+                //ahead. Planned actions only: OAs, reactions and follow-ups (Cleave, Rampage) never reach this line
+                if (isSimulation || ConfirmTargetAtResolution(action))
+                    ExecuteAction(action);
 
                 if (!isSimulation && wasDisabled) ApplyDisabledExertion(action);
 
@@ -709,6 +730,10 @@ public class CombatResolver
         if (!unit.CanAct()) unit.EndConcentration("incapacitated");
         unit.OnHealthChanged?.Invoke(unit);
         HandleUnitDying(unit);
+
+        //The exertion damage is this round's dying HP loss (DyingState skips its next end-phase tick)
+        if (unit.activeEffects.Find(e => e is DyingState) is DyingState dying)
+            dying.skipNextHPLoss = true;
     }
 
     public void ResolveMove(ActionContext ctx)
@@ -725,34 +750,133 @@ public class CombatResolver
             return;
         }
 
-        if (IsTileOccupied(newPos, ctx.action.source))
-        {
-            if (!isSimulation)
-            {
-                CombatLog.Add("Invalid move (tile occupied)");
-            }
-            return;
-        }
-
+        //Planning simulation: place the unit directly on its destination (no truncation)
         if (isSimulation)
         {
+            if (IsTileOccupied(newPos, ctx.action.source)) return;
+
             var simUnit = simUnits[ctx.attacker];
-
             simUnit.position = newPos;
-
             return;
         }
 
+        //Second leg of a chained move: already walked with the first leg (TryResolveChainedMove)
+        if (ctx.action.chainedIntoPreviousMove) return;
         Unit mover = ctx.action.source;
         Vector2Int startPos = mover.position;
+        Vector2Int destination = newPos;
+        string stopReason = null;
+
+        //Movement resolution (GDD 4.8.5): the path is recalculated from the unit's actual position (ExecuteMovePath),
+        //so any valid route within budget is used. A destination that is occupied or out of reach becomes the
+        //reachable tile closest to it (ties: shorter path); if none is closer than the current tile, the unit stays put
+        Dictionary<Vector2Int, int> reachable = MovementResolver.GetReachableTileCosts(mover, this);
+        //Chained moves: an occupied tile the unit can pass through is a waypoint when its next action is another move
+        if (!reachable.ContainsKey(newPos) && TryResolveChainedMove(ctx.action, mover, startPos, newPos)) return;
+        if (!reachable.ContainsKey(newPos))
+        {
+            stopReason = IsTileOccupied(newPos, mover) ? "destination occupied" : "out of reach";
+
+            Vector2Int? closest = MovementResolver.FindClosestTile(reachable, newPos,
+                DistanceUtility.MovementCostDistance(startPos, newPos));
+
+            if (!closest.HasValue)
+            {
+                mover.provokeImmunity = false; //ExecuteMovePath normally clears it
+                CombatLog.Add($"{mover.unitName} stays at {startPos}: stopped short of {newPos} ({stopReason}).");
+                return;
+            }
+
+            destination = closest.Value;
+        }
+
         var walked = new List<Vector2Int>();
 
-        if (!MovementResolver.ExecuteMovePath(mover, newPos, this, walked))
-            CombatLog.Add($"{mover.unitName} can't reach {newPos} and stays at {mover.position}.");
-        else if (mover.position != newPos)
-            CombatLog.Add($"{mover.unitName} moved from {startPos} to {mover.position}, stopped before reaching {newPos} [path {string.Join(" → ", walked)}]");
+        if (!MovementResolver.ExecuteMovePath(mover, destination, this, walked))
+            CombatLog.Add($"{mover.unitName} can't reach {destination} and stays at {mover.position}.");
+        else if (mover.position != destination)
+            CombatLog.Add($"{mover.unitName} moved from {startPos} to {mover.position}, stopped before reaching {destination} [path {string.Join(" → ", walked)}]");
+        else if (stopReason != null)
+            CombatLog.Add($"{mover.unitName} moved from {startPos} to {destination}, stopped short of {newPos} ({stopReason}) [path {string.Join(" → ", walked)}]");
         else
-            CombatLog.Add($"{mover.unitName} moved from {startPos} to {newPos} [path {string.Join(" → ", walked)}]");
+            CombatLog.Add($"{mover.unitName} moved from {startPos} to {destination} [path {string.Join(" → ", walked)}]");
+
+        mover.tilesMovedThisRound += DistanceUtility.PathCost(startPos, walked);
+    }
+
+    //Chained moves (GDD 4.8.5): when the unit's next action this round is another move, a tile it can pass through but
+    //not stop on (an ally, or an enemy 3+ size categories apart) is a waypoint. Both moves resolve as one continuous
+    //walk, each leg with its own movement, so the unit never stops on an occupied tile. The second leg's destination
+    //uses the closest-reachable-tile rule from the waypoint. False = no chain: the first move resolves normally
+    bool TryResolveChainedMove(CombatAction firstLeg, Unit mover, Vector2Int startPos, Vector2Int waypoint)
+    {
+        CombatAction secondLeg = GetNextResolvingAction(firstLeg);
+        if (secondLeg == null || !secondLeg.definition.IsMove() || !secondLeg.movePosition.HasValue) return false;
+
+        Unit occupant = GetUnitAt(waypoint);
+        if (occupant == null || occupant == mover) return false; //out of reach rather than occupied: no waypoint
+
+        List<Vector2Int> firstPath = MovementResolver.GetPath(mover, waypoint, this);
+        if (firstPath.Count == 0) return false; //can't reach the waypoint even passing through
+
+        Vector2Int finalTarget = secondLeg.movePosition.Value;
+        Vector2Int destination = finalTarget;
+        string stopReason = null;
+
+        Dictionary<Vector2Int, int> reachable = MovementResolver.GetReachableTileCosts(mover, this, waypoint);
+        if (!reachable.ContainsKey(finalTarget))
+        {
+            stopReason = IsTileOccupied(finalTarget, mover) ? "destination occupied" : "out of reach";
+
+            Vector2Int? closest = MovementResolver.FindClosestTile(reachable, finalTarget,
+                DistanceUtility.MovementCostDistance(waypoint, finalTarget));
+            if (!closest.HasValue) return false; //the walk would end on the waypoint
+
+            destination = closest.Value;
+        }
+
+        List<Vector2Int> secondPath = MovementResolver.GetPath(mover, destination, this, waypoint);
+        if (secondPath.Count == 0) return false;
+
+        secondLeg.chainedIntoPreviousMove = true;
+
+        List<Vector2Int> path = new List<Vector2Int>(firstPath);
+        path.AddRange(secondPath);
+        var walked = new List<Vector2Int>();
+
+        MovementResolver.WalkPath(mover, path, this, walked);
+
+        string through = $"through {occupant.unitName} at {waypoint} (two moves as one walk)";
+        if (mover.position != destination)
+            CombatLog.Add($"{mover.unitName} moved from {startPos} to {mover.position} {through}, stopped before reaching " +
+                          $"{destination} [path {string.Join(" → ", walked)}]");
+        else if (stopReason != null)
+            CombatLog.Add($"{mover.unitName} moved from {startPos} to {destination} {through}, stopped short of " +
+                          $"{finalTarget} ({stopReason}) [path {string.Join(" → ", walked)}]");
+        else
+            CombatLog.Add($"{mover.unitName} moved from {startPos} to {destination} {through} " +
+                          $"[path {string.Join(" → ", walked)}]");
+
+        mover.tilesMovedThisRound += DistanceUtility.PathCost(startPos, walked);
+        return true;
+    }
+
+    //The same unit's next action in this round's resolution order (reactions excluded). Null if none, or if the
+    //action isn't part of this round's plan (OAs)
+    CombatAction GetNextResolvingAction(CombatAction action)
+    {
+        if (resolvingActions == null) return null;
+
+        int index = resolvingActions.IndexOf(action);
+        if (index < 0) return null;
+
+        for (int i = index + 1; i < resolvingActions.Count; i++)
+        {
+            CombatAction next = resolvingActions[i];
+            if (next.source == action.source && !next.isReaction) return next;
+        }
+
+        return null;
     }
 
     void ApplyPreActionEffects(ActionContext ctx)
@@ -796,6 +920,183 @@ public class CombatResolver
         foreach (var effect in effects)
         {
             effect.OnAfterAction(ctx);
+        }
+    }
+
+    //Target re-check at resolution (GDD 4.8.5): the planning target rules (ActionValidator.CheckUnitTarget /
+    //CheckGroundTarget) against live positions. Real resolution only, planned actions only, before any cost is paid.
+    //True = the action goes ahead, as planned or retargeted (a retargeted action pays its normal costs).
+    //False = no valid target (unit or tile; Break Window never retargets): the action converts to Defend
+    bool ConfirmTargetAtResolution(CombatAction action)
+    {
+        //Brutal Strike: needs 2+ tiles actually moved this round (planning only checked the planned distance).
+        //Converts straight to Defend: a retarget would still be a Brutal Strike without the move
+        if (action.definition.actionID == ActionIds.BrutalStrike &&
+            action.source.tilesMovedThisRound < ActionValidator.BrutalStrikeMinMoveTiles)
+        {
+            CombatLog.Add($"{action.source.unitName} moved {action.source.tilesMovedThisRound} tile(s) this round; " +
+                          $"Brutal Strike needs {ActionValidator.BrutalStrikeMinMoveTiles}. " +
+                          $"{action.source.unitName} defends instead (+2 Defense).");
+            ApplyDefendFallback(action.source);
+            return false;
+        }
+
+        ActionValidator.TargetFailure failure = GetResolutionTargetFailure(action);
+        if (failure == ActionValidator.TargetFailure.None) return true;
+
+        string invalid = $"{action.source.unitName}: {DescribeTarget(action)} is no longer a valid target " +
+                         $"({DescribeTargetFailure(failure)}).";
+
+        if (!action.definition.IsGroundTargeted())
+        {
+            Unit newTarget = FindRetarget(action);
+            if (newTarget != null)
+            {
+                CombatLog.Add($"{invalid} Retargeting to {newTarget.unitName}.");
+                action.target = newTarget;
+                return true;
+            }
+        }
+        else
+        {
+            Vector2Int? newTile = FindGroundRetarget(action);
+            if (newTile.HasValue)
+            {
+                CombatLog.Add($"{invalid} Retargeting to tile {newTile.Value}.");
+                action.movePosition = newTile;
+                return true;
+            }
+        }
+
+        //No valid target: convert to Defend (no costs paid; the converted action still counts for Disabled exertion)
+        CombatLog.Add($"{invalid} No valid target for {action.definition.DisplayName}. " +
+                      $"{action.source.unitName} defends instead (+2 Defense).");
+        ApplyDefendFallback(action.source);
+        return false;
+    }
+
+    //Automatic retarget (GDD 4.8.5): units that pass the shared target check from the acting unit's current
+    //position. Order: nearest (movement-cost distance), then HP (ActionDefinition.retargetHP), then random.
+    //The acting unit itself is only the final fallback, when no other unit qualifies. Null = no valid candidate
+    Unit FindRetarget(CombatAction action)
+    {
+        Unit source = action.source;
+        ActionDefinition def = action.definition;
+        Vector2Int from = GetPosition(source);
+        bool lowestHPFirst = def.PrefersLowestHPOnRetarget;
+
+        Unit best = null;
+        int bestDistance = 0, bestHP = 0, bestRoll = 0;
+
+        foreach (Unit candidate in manager.GetAllUnits())
+        {
+            if (candidate == source || candidate == action.target) continue;
+            if (ActionValidator.CheckUnitTarget(source, def, candidate, this) != ActionValidator.TargetFailure.None)
+                continue;
+
+            int distance = DistanceUtility.MovementCostDistance(from, GetPosition(candidate));
+            int hp = GetCurrentHP(candidate);
+            int roll = Random.Range(0, 10000); //random last tie-break: highest roll wins
+
+            bool better;
+            if (best == null) better = true;
+            else if (distance != bestDistance) better = distance < bestDistance;
+            else if (hp != bestHP) better = lowestHPFirst ? hp < bestHP : hp > bestHP;
+            else better = roll > bestRoll;
+
+            if (better)
+            {
+                best = candidate;
+                bestDistance = distance;
+                bestHP = hp;
+                bestRoll = roll;
+            }
+        }
+
+        //Final fallback: the acting unit itself, when it passes the shared target check (ally actions, range permitting)
+        if (best == null &&
+            ActionValidator.CheckUnitTarget(source, def, source, this) == ActionValidator.TargetFailure.None)
+            best = source;
+
+        return best;
+    }
+
+    //Ground-target retarget (GDD 4.8.5): the valid tile closest to the original tile, in range from the acting unit's
+    //current position (ties: closer to the acting unit). Same closest-valid-tile helper as movement.
+    //Break Window never retargets: only the planned window qualifies. Null = no valid tile
+    Vector2Int? FindGroundRetarget(CombatAction action)
+    {
+        if (!action.movePosition.HasValue || action.definition.actionID == ActionIds.BreakWindow) return null;
+
+        GridManager grid = GridManager.Instance;
+        Vector2Int from = GetPosition(action.source);
+        var candidates = new Dictionary<Vector2Int, int>();
+
+        for (int x = 0; x < grid.width; x++)
+        {
+            for (int y = 0; y < grid.height; y++)
+            {
+                Vector2Int tile = new Vector2Int(x, y);
+                if (ActionValidator.CheckGroundTarget(action.source, action.definition, tile, this) ==
+                    ActionValidator.TargetFailure.None)
+                    candidates[tile] = DistanceUtility.MovementCostDistance(from, tile);
+            }
+        }
+
+        return MovementResolver.FindClosestTile(candidates, action.movePosition.Value);
+    }
+
+    //Defend fallback (GDD 4.8.5): the converted action doesn't execute and pays nothing (no PP, material component,
+    //class resource, use or cooldown: ExecuteAction and OnResolved never run). The unit gains ActionIds.DefendFallback's
+    //+2 dodge Defense until the end phase. A converted concentration power never starts; a maintained one continues
+    void ApplyDefendFallback(Unit unit)
+    {
+        ActionDefinition defend = ActionDatabase.Definitions[ActionIds.DefendFallback];
+        ActionContext ctx = new ActionContext
+        {
+            attacker = unit,
+            finalTarget = unit,
+            definition = defend,
+            logRolls = true
+        };
+        new GenericAction(defend).Execute(ctx, this);
+    }
+
+    //Which shared target rule a planned action now fails, from the acting unit's current position. None = valid,
+    //or the action has nothing to re-check (moves resolve through ResolveMove; Self and untargeted actions)
+    ActionValidator.TargetFailure GetResolutionTargetFailure(CombatAction action)
+    {
+        var def = action.definition;
+
+        if (def.IsMove()) return ActionValidator.TargetFailure.None;
+
+        if (def.IsGroundTargeted())
+        {
+            if (!action.movePosition.HasValue) return ActionValidator.TargetFailure.Ineligible;
+            return ActionValidator.CheckGroundTarget(action.source, def, action.movePosition.Value, this);
+        }
+
+        if (!def.requiresTarget || def.targetType == TargetType.Self || def.targetType == TargetType.None)
+            return ActionValidator.TargetFailure.None;
+
+        return ActionValidator.CheckUnitTarget(action.source, def, action.target, this);
+    }
+
+    static string DescribeTarget(CombatAction action)
+    {
+        if (action.target != null) return action.target.unitName;
+        return action.movePosition.HasValue ? $"tile {action.movePosition.Value}" : "its target tile";
+    }
+
+    static string DescribeTargetFailure(ActionValidator.TargetFailure failure)
+    {
+        switch (failure)
+        {
+            case ActionValidator.TargetFailure.Down:          return "down";
+            case ActionValidator.TargetFailure.OutOfRange:    return "out of range";
+            case ActionValidator.TargetFailure.NoLineOfSight: return "no line of sight";
+            case ActionValidator.TargetFailure.NotDetected:   return "not detected";
+            default:                                          return "no longer eligible";
         }
     }
 

@@ -11,7 +11,7 @@ public static class DreadnoughtClass
             diplayName:        "Dreadnought",
             statBias:          StatType.Power,
             babProgression:    BABProgression.ThreeQuarters,
-            hpPerLevel:        12,
+            hitDie:             12,
             skillRanksPerLevel: 3,
             resolveSave:       SaveProgression.Good,
             responseSave:      SaveProgression.Poor,

@@ -8,8 +8,7 @@ public static class RogDarrel
         var data = new CharacterData(
             id: PregenIds.RogDarrel,
             name: "Rog Darrel",
-            hp: 13,
-            initiative: -1
+            hp: 13
         );
 
         // Identity
@@ -20,13 +19,14 @@ public static class RogDarrel
         data.level = 1;
 
         // Ability Scores
-        // 25-point buy, before species modifiers (applied by SpeciesDefinition)
-        data.power = 16;
-        data.agility = 10;
-        data.endurance = 14;
-        data.cognition = 9;
-        data.insight = 13;
-        data.presence = 9;
+        // 25-point buy (Pathfinder costs), before species modifiers (applied by SpeciesDefinition).
+        // Route (BuildRoute) predates this buy and is reworked in the sourcebook class passes
+        data.power = 18;
+        data.agility = 12;
+        data.endurance = 16;
+        data.cognition = 8;
+        data.insight = 12;
+        data.presence = 7;
 
         // Background selections
         // Gladiator (choose 1): Intimidate is already a class skill → +1 competence.

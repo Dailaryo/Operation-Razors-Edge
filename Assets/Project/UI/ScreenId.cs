@@ -18,5 +18,8 @@ public enum ScreenId
     CharacterDetail,
     Inventory,
     Journal,
-    SystemMap
+    SystemMap,
+    MainMenu,
+    CharacterCreation,
+    Replace
 }

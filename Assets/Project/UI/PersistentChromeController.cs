@@ -18,9 +18,16 @@ public class PersistentChromeController : MonoBehaviour
     [SerializeField] private UnityEngine.UI.Button inventoryButton;
     [SerializeField] private UnityEngine.UI.Button journalButton;
     [SerializeField] private UnityEngine.UI.Button respecButton;
+    [SerializeField] private UnityEngine.UI.Button replaceButton; //M31: Replace member (Hub only)
     [SerializeField] private UnityEngine.UI.Button missionBriefingButton;
     [SerializeField] private UnityEngine.UI.Button saveLoadButton;
     [SerializeField] private UnityEngine.UI.Button optionsButton;
+
+    [Header("Main Menu Warning")]
+    [SerializeField] private GameObject mainMenuConfirmPanel;
+    [SerializeField] private TMPro.TMP_Text mainMenuConfirmText;
+    [SerializeField] private UnityEngine.UI.Button mainMenuConfirmYesButton;
+    [SerializeField] private UnityEngine.UI.Button mainMenuConfirmNoButton;
 
     private List<SquadPortraitUI> portraitSlots = new List<SquadPortraitUI>();
     private ScreenId currentContext = ScreenId.None;
@@ -59,6 +66,8 @@ public class PersistentChromeController : MonoBehaviour
         //Hub-only sidebar buttons
         if (respecButton != null)
             respecButton.gameObject.SetActive(inHub);
+        if (replaceButton != null)
+            replaceButton.gameObject.SetActive(inHub);
         if (missionBriefingButton != null)
             missionBriefingButton.gameObject.SetActive(inHub);
 
@@ -149,6 +158,13 @@ public class PersistentChromeController : MonoBehaviour
         UIManager.Instance.PushOverlay(ScreenId.Respec);
     }
 
+    //M31: Replace member (Hub only)
+    public void OnReplaceButtonPressed()
+    {
+        UIManager.Instance.PushOverlay(ScreenId.Replace);
+    }
+
+
     public void OnMissionBriefingButtonPressed()
     {
         UIManager.Instance.ShowScreen(ScreenId.MissionBrief);
@@ -162,6 +178,49 @@ public class PersistentChromeController : MonoBehaviour
     public void OnOptionsButtonPressed()
     {
         UIManager.Instance.PushOverlay(ScreenId.Settings);
+    }
+
+    //M30: warns before leaving; nothing is saved. In combat the warning says the fight is abandoned,
+    //and while a turn is resolving the button does nothing (combat can only be abandoned during planning)
+    public void OnMainMenuButtonPressed()
+    {
+        if (mainMenuConfirmPanel == null) return;
+
+        if (!GameFlowManager.Instance.CanReturnToMainMenu)
+        {
+            CombatLog.Add("[GameFlow] Main Menu is available once the turn finishes resolving.");
+            return;
+        }
+
+        bool inCombat = GameFlowManager.Instance.currentState == GameFlowManager.GameState.Combat;
+
+        if (mainMenuConfirmText != null)
+            mainMenuConfirmText.text = inCombat
+                ? "Return to the Main Menu? This fight will be abandoned and unsaved progress will be lost."
+                : "Return to the Main Menu? Unsaved progress will be lost.";
+
+        WireButton(mainMenuConfirmYesButton, OnMainMenuConfirmYes);
+        WireButton(mainMenuConfirmNoButton, OnMainMenuConfirmNo);
+
+        mainMenuConfirmPanel.SetActive(true);
+    }
+
+    void OnMainMenuConfirmYes()
+    {
+        mainMenuConfirmPanel.SetActive(false);
+        GameFlowManager.Instance.ReturnToMainMenu();
+    }
+
+    void OnMainMenuConfirmNo()
+    {
+        mainMenuConfirmPanel.SetActive(false);
+    }
+
+    void WireButton(UnityEngine.UI.Button button, UnityEngine.Events.UnityAction action)
+    {
+        if (button == null) return;
+        button.onClick.RemoveAllListeners();
+        button.onClick.AddListener(action);
     }
 
     //Quits the game. Application.Quit does nothing in the Editor, so Play Mode is stopped instead

@@ -26,12 +26,18 @@ public class PatternStep
     //(attack if that brings it into range, otherwise just close the distance). false = never moves.
     public bool approach;
 
-    public PatternStep(string actionId, TargetRule targetRule = TargetRule.Nearest, 
-        string specificCharacterId = null, bool approach = false)
+    //Move steps only: walk to this map tile (the reachable tile closest to it if it can't be reached; idle if already
+    //there) instead of toward a target. Training drills: deliberately ignores destinations the squad has planned,
+    //so a scripted enemy can take a squad member's planned tile (M29 retarget and movement drills)
+    public Vector2Int? moveToTile;
+
+    public PatternStep(string actionId, TargetRule targetRule = TargetRule.Nearest,
+        string specificCharacterId = null, bool approach = false, Vector2Int? moveToTile = null)
     {
         this.actionId = actionId;
         this.targetRule = targetRule;
         this.specificCharacterId = specificCharacterId;
         this.approach = approach;
+        this.moveToTile = moveToTile;
     }
 }

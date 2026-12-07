@@ -7,10 +7,12 @@ public class CharacterSnapshot
     //Captured fields
     public int hpDamage;
     public int baseMaxHP;
+    public List<int> hitDieRolls;
     public int level;
     public int xp;
     public int xpToNextLevel;
     public int featPointsAvailable;
+    public int bonusFeatPointsAvailable;
     public int skillRanksAvailable;
 
     public List<string> equippedFeatIds;
@@ -25,6 +27,7 @@ public class CharacterSnapshot
     public List<string> unlockedActions;
     public List<string> unlockedPassiveIds;
     public List<string> knownPowerIds;
+    public List<int> forfeitedPowerSlots;
     public List<string> preparedPowerIds;
     public List<SkillType> classSkills;
     public List<StatModifier> backgroundSkillBonuses;
@@ -39,10 +42,12 @@ public class CharacterSnapshot
         var snap = new CharacterSnapshot();
         snap.hpDamage = data.hpDamage;
         snap.baseMaxHP = data.baseMaxHP;
+        snap.hitDieRolls = new List<int>(data.hitDieRolls);
         snap.level = data.level;
         snap.xp = data.xp;
         snap.xpToNextLevel = data.xpToNextLevel;
         snap.featPointsAvailable = data.featPointsAvailable;
+        snap.bonusFeatPointsAvailable = data.bonusFeatPointsAvailable;
         snap.skillRanksAvailable = data.skillRanksAvailable;
 
         snap.equippedFeatIds = new List<string>(data.equippedFeatIds);
@@ -57,6 +62,7 @@ public class CharacterSnapshot
         snap.unlockedActions = new List<string>(data.unlockedActions);
         snap.unlockedPassiveIds = new List<string>(data.unlockedPassiveIds);
         snap.knownPowerIds = new List<string>(data.knownPowerIds);
+        snap.forfeitedPowerSlots = new List<int>(data.forfeitedPowerSlots);
         snap.preparedPowerIds = new List<string>(data.preparedPowerIds);
         snap.classSkills = new List<SkillType>(data.classSkills);
         snap.backgroundSkillBonuses = new List<StatModifier>(data.backgroundSkillBonuses);
@@ -90,12 +96,13 @@ public class CharacterSnapshot
     {
         target.hpDamage = hpDamage;
         target.baseMaxHP = baseMaxHP;
+        target.hitDieRolls = new List<int>(hitDieRolls);
         target.level = level;
         target.xp = xp;
         target.xpToNextLevel = xpToNextLevel;
         target.featPointsAvailable = featPointsAvailable;
+        target.bonusFeatPointsAvailable = bonusFeatPointsAvailable;
         target.skillRanksAvailable = skillRanksAvailable;
-        target.levelUpPending = false;
 
         target.equippedFeatIds = new List<string>(equippedFeatIds);
         target.pendingChoiceNodeIds = new List<string>(pendingChoiceNodeIds);
@@ -109,6 +116,7 @@ public class CharacterSnapshot
         target.unlockedActions = new List<string>(unlockedActions);
         target.unlockedPassiveIds = new List<string>(unlockedPassiveIds);
         target.knownPowerIds = new List<string>(knownPowerIds);
+        target.forfeitedPowerSlots = new List<int>(forfeitedPowerSlots ?? new List<int>());
         target.preparedPowerIds = new List<string>(preparedPowerIds);
         target.classSkills = new List<SkillType>(classSkills);
         target.backgroundSkillBonuses = new List<StatModifier>(backgroundSkillBonuses);

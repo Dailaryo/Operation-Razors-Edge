@@ -12,7 +12,6 @@ public static class MerchantDatabase
                     merchantId:      MerchantIds.Quartermaster,
                     displayName:     "Thermopylae Quartermaster",
                     locationContext: MerchantLocationContext.Thermopylae,
-                    buysAll:         true,
                     techTierFilter:  true,
                     isNegotiable:    false,
                     stockPool:       new List<string>()

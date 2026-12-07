@@ -44,14 +44,19 @@ public static class PlanetDatabase
                     EncounterIds.TrainingTriage,
                     EncounterIds.TrainingCrowdControl,
                     EncounterIds.TrainingEscalation,
-                    EncounterIds.TrainingLargeTarget
+                    EncounterIds.TrainingLargeTarget,
+                    EncounterIds.TrainingRetarget,
+                    EncounterIds.TrainingMovement,
+                    EncounterIds.TrainingInitiativeTies,
+                    EncounterIds.TrainingCloseQuarters
                 },
                 zoneIds = new List<string>
                 {
                     ZoneIds.TrainingBasics,
                     ZoneIds.TrainingSaves,
                     ZoneIds.TrainingCombat,
-                    ZoneIds.TrainingLargeScale
+                    ZoneIds.TrainingLargeScale,
+                    ZoneIds.TrainingM29
                 }
             }},
         };

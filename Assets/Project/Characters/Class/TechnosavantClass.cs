@@ -11,7 +11,7 @@ public static class TechnosavantClass
             diplayName: "Technosavant",
             statBias: StatType.Cognition,
             babProgression: BABProgression.ThreeQuarters,
-            hpPerLevel: 6,
+            hitDie: 6,
             skillRanksPerLevel: 7,
             resolveSave: SaveProgression.Good,
             responseSave: SaveProgression.Poor,

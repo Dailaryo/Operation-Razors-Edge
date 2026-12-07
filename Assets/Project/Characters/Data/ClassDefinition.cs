@@ -6,14 +6,15 @@ public class ClassDefinition
     //Identity
     public string classId;
     public string displayName;
+    public string description; //M30: Class screen description pane; unset shows "Description pending" (authored in the sourcebook class passes)
     public StatType statBias;
 
     //Combat Progression
     public enum BABProgression { Full, ThreeQuarters, Half}
     public BABProgression babProgression;
 
-    //HP growth
-    public int hpPerLevel;
+    //HP growth: hit die size (6, 8, 10, 12). Level 1 is the maximum, later levels roll (GetHitDieResult)
+    public int hitDie;
 
     //Skill growth
     public int skillRanksPerLevel;
@@ -32,15 +33,20 @@ public class ClassDefinition
     public List<string> bonusFeatIds = new List<string>();
     public Dictionary<string, List<string>> pathBonusFeatIds = new Dictionary<string, List<string>>();
 
-    //True if featId may be taken with a class-cadence feat point by this character.
-    //Enforced bt the full level-up flow (not yet build); pregen routes are author-checked
-    public bool IsBonusFeatAllowed(CharacterData data, string featId)
+    //True if featId may be taken with a class bonus feat pick (bonusFeatPointsAvailable) by this character.
+    //pendingOptionIds: path options chosen this level but not applied yet (the pregen route split in
+    //LevelUpDraft.FromPlan). Enforced by the pregen route bypass and the level-up Class bonus feats screen
+    public bool IsBonusFeatAllowed(CharacterData data, string featId, List<string> pendingOptionIds = null)
     {
         if (bonusFeatIds.Contains(featId)) return true;
 
         foreach (var kvp in pathBonusFeatIds)
-            if (data.takenChoiceOptionIds.Contains(kvp.Key) && kvp.Value.Contains(featId))
+        {
+            bool pathTaken = data.takenChoiceOptionIds.Contains(kvp.Key) ||
+                             (pendingOptionIds != null && pendingOptionIds.Contains(kvp.Key));
+            if (pathTaken && kvp.Value.Contains(featId))
                 return true;
+        }
 
         return false;
     }
@@ -103,7 +109,7 @@ public class ClassDefinition
         string diplayName,
         StatType statBias,
         BABProgression babProgression,
-        int hpPerLevel,
+        int hitDie,
         int skillRanksPerLevel,
         SaveProgression resolveSave,
         SaveProgression responseSave,
@@ -117,7 +123,7 @@ public class ClassDefinition
         this.displayName = diplayName;
         this.statBias = statBias;
         this.babProgression = babProgression;
-        this.hpPerLevel = hpPerLevel;
+        this.hitDie = hitDie;
         this.skillRanksPerLevel = skillRanksPerLevel;
         this.resolveSave = resolveSave;
         this.responseSave = responseSave;
@@ -173,18 +179,29 @@ public class ClassDefinition
 
     //LevelUp Application
     //Called by CharacterData.LevelUp() - mutates CharacterData only
-    public void ApplyLevelUp(CharacterData data, int newLevel)
+    public void ApplyLevelUp(CharacterData data, int newLevel, int? hitDieRoll = null)
     {
-        //HP growth: class hit points + Endurance modifier, minimum 1 per level (d20)
-        data.baseMaxHP += GetHPPerLevel(data);
+        //HP (M30): the hit die result is stored per level, so an Endurance change recalculates from the original rolls
+        int roll = GetHitDieResult(data, newLevel, hitDieRoll);
+        int endMod = CharacterProgression.GetAbilityModifier(data.GetAttributeScore(StatType.Endurance));
+        int hpGain = GetHitPointsForRoll(roll, endMod);
 
-        //Feat point cadence
+        data.hitDieRolls.Add(roll);
+        data.baseMaxHP += hpGain;
+
+        if (!data.isEnemy)
+            CombatLog.Add($"{data.name} HP: d{hitDie} {(newLevel <= 1 ? "maximum" : "roll")} {roll} " +
+                          $"{(endMod >= 0 ? "+" : "-")} {Mathf.Abs(endMod)} Endurance = +{hpGain} HP");
+
+        //Class bonus feat cadence: a separate pick, limited to this class's bonus list (IsBonusFeatAllowed).
+        //Character-level feats stay on featPointsAvailable (CharacterData.LevelUp)
         if (featCadence.Contains(newLevel))
         {
-            data.featPointsAvailable++;
+            data.bonusFeatPointsAvailable++;
             if (!data.isEnemy)
-                CombatLog.Add($"{data.name} earned a feat point! ({data.featPointsAvailable} available");
-            AudioEventBus.Fire(AudioEventIds.GameFlow.FeatEarned);
+                CombatLog.Add($"{data.name} earned a class bonus feat pick! ({data.bonusFeatPointsAvailable} available)");
+            if (!data.isPreview)
+                AudioEventBus.Fire(AudioEventIds.GameFlow.FeatEarned);
         }
 
         //Action unlocks - record IDs on CharacterData for ClassActionSource to read
@@ -291,10 +308,31 @@ public class ClassDefinition
         return weaponProficiencies.Contains(tag);
     }
 
-    //HP gained per level: class hitpoints + Endurance modifier minimum 1
-    public int GetHPPerLevel(CharacterData data)
+    //M30 HP: one level's hit die result. Level 1 is the die maximum; later levels use the pre-rolled value
+    //(level-up session) or roll now. Class-built enemies take the average instead, rounding up on odd levels
+    //and down on even levels (d8: 5, 4, 5, 4)
+    public int GetHitDieResult(CharacterData data, int level, int? preRolled)
     {
-        int endMod = CharacterProgression.GetAbilityModifier(data.GetAttributeScore(StatType.Endurance));
-        return Mathf.Max(1, hpPerLevel + endMod);
+        if (data.isEnemy) return GetAverageHitDie(level);
+        if (level <= 1) return hitDie;
+        return preRolled ?? RollHitDie(level);
+    }
+
+    //Rolls this class's hit die for a level (level 1 is always the maximum)
+    public int RollHitDie(int level)
+    {
+        return level <= 1 ? hitDie : Random.Range(1, hitDie + 1);
+    }
+
+    public int GetAverageHitDie(int level)
+    {
+        float average = (hitDie + 1) / 2f;
+        return level % 2 == 1 ? Mathf.CeilToInt(average) : Mathf.FloorToInt(average);
+    }
+
+    //Hit points one level gives: hit die result + Endurance modifier, minimum 1 (d20)
+    public static int GetHitPointsForRoll(int roll, int enduranceModifier)
+    {
+        return Mathf.Max(1, roll + enduranceModifier);
     }
 }

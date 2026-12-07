@@ -30,7 +30,8 @@ public static class ClassItemGrants
             }
         }
 
-        if (!data.isEnemy && SquadManager.Instance != null)
+        //Preview copies (level-up session) never place items in the real squad inventory
+        if (!data.isEnemy && !data.isPreview && SquadManager.Instance != null)
         {
             SquadManager.Instance.squadInventory.AddItem(instance);
             CombatLog.Add($"{data.name} gains {item.displayName} (consumable slots full: placed in squad inventory).");
@@ -97,6 +98,33 @@ public static class ClassItemGrants
 
         foreach (var inst in ShipInventory.GetAll())
             if (IsUnearned(data, inst)) ShipInventory.RemoveItem(inst);
+    }
+
+    //M31 Replace member (D14): every class item the character owns is deleted with it, wherever it is. Runs before the
+    //rest of the character's gear moves to ship storage
+    public static void RemoveAllOwned(CharacterData data)
+    {
+        var slots = new List<EquipmentSlot>();
+        foreach (var kvp in data.equippedItemIds)
+            if (IsClassItemOf(data, kvp.Value)) slots.Add(kvp.Key);
+
+        foreach (var slot in slots)
+        {
+            CombatLog.Add($"[Replace] {data.name}'s {data.equippedItemIds[slot].definitionId} is deleted with them.");
+            data.equippedItemIds.Remove(slot);
+        }
+
+        if (SquadManager.Instance != null)
+            foreach (var inst in new List<ItemInstance>(SquadManager.Instance.squadInventory.GetAll()))
+                if (IsClassItemOf(data, inst)) SquadManager.Instance.squadInventory.RemoveItem(inst);
+
+        foreach (var inst in new List<ItemInstance>(ShipInventory.GetAll()))
+            if (IsClassItemOf(data, inst)) ShipInventory.RemoveItem(inst);
+    }
+
+    private static bool IsClassItemOf(CharacterData data, ItemInstance inst)
+    {
+        return !string.IsNullOrEmpty(inst.grantedByClassId) && inst.ownerCharacterId == data.characterId;
     }
 
     private static bool IsOwnedCopy(CharacterData data, ItemInstance inst, string itemId)

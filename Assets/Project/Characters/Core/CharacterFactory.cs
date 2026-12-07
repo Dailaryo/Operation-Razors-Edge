@@ -17,8 +17,7 @@ public static class CharacterFactory
         var unit = new Unit(
             data.name,
             false,
-            data.baseMaxHP,
-            data.baseInitiative
+            data.baseMaxHP
         );
 
         unit.sourceCharacterData = data;

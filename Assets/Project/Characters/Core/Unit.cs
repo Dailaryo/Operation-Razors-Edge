@@ -14,18 +14,23 @@ public class Unit
     public int maxHP;
     public int currentHP;
     public int initiativeRoll;
+    public int initiativeModifier; //Initiative modifier at the last roll (CombatManager.RollInitiative): first tie-break
     public int xpValue;
 
     public List<StatusEffect> activeEffects = new List<StatusEffect>();
 
     //Planned actions this unit has not yet resolved this round (maintained by CombatResolver.ExecuteActions)
     public int pendingActionCount = 0;
+
+    //Movement cost walked by this unit's own move actions this round (reset when resolution starts; Brutal Strike)
+    public int tilesMovedThisRound = 0;
     public CombatAction armedReaction; //Reaction armed this round; cleared in the end phase
     public HashSet<string> triggerAttemptsThisRound = new HashSet<string>(); //Trigger Power: one attempt per power per round
     public bool defeatProcessed = false;     //Removal from the encounter has run (once per unit)
     public bool removedFromEncounter = false; //Out of the fight without dying (Microcosm): counts as dead
     public bool isInvulnerableTarget = false;   //Training target (D6-B): set by EnemyFactory from EnemyDefinition
     public Unit.SaveType? riggedSave = null;    //Training: set by EnemyFactory. Saves of this type roll a natural 20, all others a natural 1
+    public int? fixedInitiativeRoll = null;     //Training: set by EnemyFactory. Replaces the initiative d20 (RollInitiative)
     public bool usesDyingRules = true;          //Disabled/Dying at 0 HP and below (squad). False = dies at 0 HP (general enemies; set by EnemyFactory)
     public bool actsInSurpriseRound = false;    //Set by CombatManager.StartCombat: surprising side, or AlwaysActsInSurpriseRound
     public bool limitedToSingleAction = false;  //This round only: a single move OR standard action (surprise round). Set and cleared by CombatManager
@@ -156,13 +161,13 @@ public class Unit
     //see the unmodified score while attribute modifiers are being collected
     private bool collectingAttributeModifiers = false;
 
-    public Unit(string name, bool enemy, int hp, int initScore)
+    //initiativeRoll stays 0 until CombatManager.RollInitiative sets it at combat start
+    public Unit(string name, bool enemy, int hp)
     {
         unitName = name;
         isEnemy = enemy;
         maxHP = hp;
         currentHP = hp;
-        this.initiativeRoll = initScore;
     }
     public void TakeDamage(int damage)
     {

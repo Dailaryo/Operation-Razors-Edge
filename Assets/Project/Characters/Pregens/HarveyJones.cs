@@ -8,8 +8,7 @@ public static class HarveyJones
         var data = new CharacterData(
             id:         PregenIds.HarveyJones,
             name:       "Harvey Jones",
-            hp:         10,   // 1d8 average (8) + END mod (+2)
-            initiative: 0     // AGI mod 0; Improved Initiative feat adds +4 at level 3
+            hp: 12   // overwritten by BuildToLevel: d8 maximum (8) + END mod (+4)
         );
 
         // Identity
@@ -20,13 +19,14 @@ public static class HarveyJones
         data.level        = 1;
 
         // Ability Scores
-        // 25-point buy, before species modifiers (applied by SpeciesDefinition)
-        data.power      = 9;
-        data.agility    = 10;
-        data.endurance  = 12;
-        data.cognition  = 14;
-        data.insight    = 16;
-        data.presence   = 10;
+        // 25-point buy (Pathfinder costs), before species modifiers (applied by SpeciesDefinition).
+        // Route (BuildRoute) predates this buy and is reworked in the sourcebook class passes
+        data.power = 7;
+        data.agility = 12;
+        data.endurance = 16;
+        data.cognition = 8;
+        data.insight = 18;
+        data.presence = 12;
 
         // Background selections
         // Doctor: TreatInjury and Knowledge are already class skills → +1 competence each.

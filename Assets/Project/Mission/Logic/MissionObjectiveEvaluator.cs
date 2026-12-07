@@ -93,7 +93,7 @@ public static class MissionObjectiveEvaluator
 
         //6. Determine CombatEndState
         bool allEnemiesDead = AllDead(context.enemyUnits);
-        bool allPlayersDead = AllDead(context.playerUnits);
+        bool squadDown = NoneCanAct(context.playerUnits); //dead, dying, stabilized or extracted: no one left fighting
         bool primaryComplete = encounter.primaryObjective != null &&
             state.objectiveCompleted.ContainsKey(encounter.primaryObjective.objectiveId);
 
@@ -105,16 +105,16 @@ public static class MissionObjectiveEvaluator
         {
             state.currentEndState = CombatEndState.PartialVictory;
         }
-        else if (primaryComplete && encounter.endsWhenPrimaryComplete && !allPlayersDead)
+        else if (primaryComplete && encounter.endsWhenPrimaryComplete && !squadDown)
         {
-            //G19: Survival-type primary met; the encounter ends with enemies still standing
+            //G19: Survival-type primary met with someone still standing; the encounter ends with enemies still standing
             state.currentEndState = CombatEndState.FullVictory;
         }
-        else if (allPlayersDead && state.extractedUnits.Count > 0)
+        else if (squadDown && state.extractedUnits.Count > 0)
         {
             state.currentEndState = CombatEndState.Retreat;
         }
-        else if (allPlayersDead)
+        else if (squadDown)
         {
             state.currentEndState = CombatEndState.Defeat;
         }
@@ -144,6 +144,16 @@ public static class MissionObjectiveEvaluator
         foreach (Unit unit in units)
         {
             if (!unit.IsDead() && !unit.isExtracted) return false;
+        }
+        return true;
+    }
+
+    //Still in the fight: able to act (Unit.CanAct: not dead, dying, stabilized or extracted). Disabled units count as fighting
+    static bool NoneCanAct(List<Unit> units)
+    {
+        foreach (Unit unit in units)
+        {
+            if (unit.CanAct()) return false;
         }
         return true;
     }

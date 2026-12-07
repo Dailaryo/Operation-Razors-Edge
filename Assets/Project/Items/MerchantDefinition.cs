@@ -12,8 +12,9 @@ public class MerchantDefinition
     public string merchantId;
     public string displayName;
     public List<string> stockPool;
+    //Item types this merchant values more. Not read yet: the economy pass makes it a sell-price bonus.
+    //Every merchant buys every item (GDD 4.2/4.4)
     public List<ItemType> acceptedItemTypes;
-    public bool buysAll;
     public bool techTierFilter;
     public MerchantLocationContext locationContext;
     public bool isNegotiable;
@@ -22,7 +23,6 @@ public class MerchantDefinition
        string merchantId,
        string displayName,
        MerchantLocationContext locationContext,
-       bool buysAll = false,
        bool techTierFilter = false,
        bool isNegotiable = false,
        List<string> stockPool = null,
@@ -31,7 +31,6 @@ public class MerchantDefinition
         this.merchantId = merchantId;
         this.displayName = displayName;
         this.locationContext = locationContext;
-        this.buysAll = buysAll;
         this.techTierFilter = techTierFilter;
         this.isNegotiable = isNegotiable;
         this.stockPool = stockPool ?? new List<string>();

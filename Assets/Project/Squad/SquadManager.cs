@@ -7,6 +7,9 @@ public class SquadManager : MonoBehaviour
 
     public CreditBalance creditBalance = new CreditBalance();
 
+    //M30: respecs finalized across the whole squad this campaign; sets the respec cost (RespecCostCalculator). Saved
+    public int squadRespecCount = 0;
+
     public Inventory squadInventory = new Inventory(0f);
 
     private List<CharacterData> squad = new List<CharacterData>();
@@ -146,17 +149,12 @@ public class SquadManager : MonoBehaviour
     {
         foreach (var character in squad)
         {
-            int before = character.xp;
-            int beforeLevel = character.level;
-            
             character.GainXP(amount);
 
             CombatLog.Add($"{character.name} gained {amount} XP ({character.xp}/{character.xpToNextLevel})");
 
-            if (character.level > beforeLevel)
-            {
-                CombatLog.Add($"{character.name} leveled up to {character.level}!");
-            }
+            if (character.CanLevelUp)
+                CombatLog.Add($"{character.name} can level up to {character.level + 1}.");
         }
     }
 
@@ -171,15 +169,13 @@ public class SquadManager : MonoBehaviour
             if (!xpByCharacterId.TryGetValue(character.characterId, out int amount)) continue;
             if (amount <= 0) continue;
 
-            int beforeLevel = character.level;
-
             character.GainXP(amount);
 
             CombatLog.Add($"{character.name} gained {amount} XP " +
                       $"({character.xp}/{character.xpToNextLevel})");
 
-            if (character.level > beforeLevel)
-                CombatLog.Add($"{character.name} leveled up to {character.level}!");
+            if (character.CanLevelUp)
+                CombatLog.Add($"{character.name} can level up to {character.level + 1}.");
         }
     }
 
@@ -231,6 +227,57 @@ public class SquadManager : MonoBehaviour
         runtimeSquad.RemoveAll(r => r.source.characterId == characterId);
 
         CombatLog.Add($"[SquadManager] {character.name} removed from roster");
+    }
+
+    //M31 Replace member (Hub only): the old member leaves the game for good and the new character takes its place in
+    //squad order, with a fresh runtime and snapshot. Class-granted items are deleted with the old member (D14); the rest
+    //of its gear moves to ship storage. Returns false (nothing changed) if the swap can't happen
+    public bool ReplaceCharacter(string oldCharacterId, CharacterData replacement)
+    {
+        if (GameFlowManager.Instance == null ||
+            GameFlowManager.Instance.currentState != GameFlowManager.GameState.Hub)
+        {
+            Debug.LogWarning("[SquadManager] Squad members can only be replaced at the Hub.");
+            return false;
+        }
+
+        int index = squad.FindIndex(c => c.characterId == oldCharacterId);
+        if (index < 0 || replacement == null)
+        {
+            Debug.LogWarning($"[SquadManager] Replace failed: '{oldCharacterId}' not in the squad, or no replacement.");
+            return false;
+        }
+
+        var old = squad[index];
+
+        ClassItemGrants.RemoveAllOwned(old);
+        ShipInventory.DepositFromCharacter(old);
+        squad[index] = replacement;
+
+        var runtime = new SquadRuntime(replacement) { snapshot = CharacterSnapshot.Capture(replacement) };
+        int runtimeIndex = runtimeSquad.FindIndex(r => r.source == old);
+        if (runtimeIndex >= 0) runtimeSquad[runtimeIndex] = runtime;
+        else runtimeSquad.Add(runtime);
+
+        UpdateSquadInventoryCapacity();
+
+        CombatLog.Add($"[SquadManager] {old.name} leaves the squad for good; {replacement.name} joins at level {replacement.level}.");
+        return true;
+    }
+
+    //M31 joining level (D4): the median level of the squad without the member being replaced (the lower middle for an
+    //even count; 1 for an empty squad)
+    public int GetJoiningLevel(string excludedCharacterId)
+    {
+        var levels = new List<int>();
+        foreach (var character in squad)
+            if (character.characterId != excludedCharacterId)
+                levels.Add(character.level);
+
+        if (levels.Count == 0) return 1;
+
+        levels.Sort();
+        return levels[(levels.Count - 1) / 2];
     }
 
     public List<CharacterData> GetRoster()
@@ -379,13 +426,23 @@ public class SquadManager : MonoBehaviour
         CombatLog.Add($"[Debug] Squad rebuilt to level {targetLevel}.");
     }
 
-    //DEBUG: grants XP to every squad member through the normal GainXP path, so level-ups set levelUpPending
-    //and the card's Level Up buttons appear.  Works outside the Hub (PlanetSide Debug control)
-    public void DebugGrantXP(int amount)
+    //DEBUG: grants XP to every squad member through the normal GainXP path. With autoApply off, XP banks and the
+    //cards' Level Up buttons light; with it on, every banked level is applied at once through the pregen route
+    //(non-interactive, like Debug Squad Level).  Works outside the Hub (PlanetSide Debug control)
+    public void DebugGrantXP(int amount, bool autoApply)
     {
         if (!Debug.isDebugBuild) return;
 
         GrantXPToSquad(amount);
+
+        if (autoApply)
+        {
+            foreach (var character in squad)
+            {
+                while (character.CanLevelUp)
+                    character.ApplyBankedLevel(autoApplyRoute: true);
+            }
+        }
 
         foreach (var character in squad)
             character.NotifyChanged(); //cards rebind: level/class line and the Level Up button

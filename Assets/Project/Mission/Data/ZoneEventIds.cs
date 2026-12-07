@@ -24,4 +24,11 @@ public static class ZoneEventIds
     public const string TrainingCrowdControl = "zone_event_training_crowd_control";  // TR-07
     public const string TrainingEscalation = "zone_event_training_escalation";     // TR-08
     public const string TrainingLargeTarget = "zone_event_training_large_target";   // TR-09
+
+    // Training drills (planet_training) — Milestone 29
+    public const string TrainingRetarget = "zone_event_training_retarget";               // TR-10
+    public const string TrainingMovement = "zone_event_training_movement";               // TR-11
+    public const string TrainingInitiativeTies = "zone_event_training_initiative_ties";   // TR-12
+    public const string TrainingCloseQuarters = "zone_event_training_close_quarters";     // TR-13
+    public const string TrainingExecution = "zone_event_training_execution";     // TR-14
 }

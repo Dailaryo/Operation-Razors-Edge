@@ -12,4 +12,5 @@ public static class ZoneIds
     public const string TrainingSaves = "zone_training_saves";
     public const string TrainingCombat = "zone_training_combat";
     public const string TrainingLargeScale = "zone_training_large_scale";
+    public const string TrainingM29 = "zone_training_m29"; // Milestone 29 drills (TR-10 to TR-12)
 }

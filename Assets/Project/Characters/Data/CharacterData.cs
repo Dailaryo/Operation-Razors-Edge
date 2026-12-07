@@ -9,19 +9,24 @@ public class CharacterData
     public string backgroundId;
     public string speciesId;
     public string lootTableId;
+    public string portraitId; //M31: PortraitMapping key. Identity: never reset by ResetToLevelOne; saved with identity (Step 16)
 
     // Background choice selections — set by pregen builders / character creation UI
     public string backgroundFeatChoice = "";
     public List<SkillType> backgroundSkillChoices = new List<SkillType>();
 
+    //M31: where a flexible species bonus went (Promethean +2; SpeciesDefinition.flexibleAttributeBonus). Identity:
+    //chosen at creation, kept by respec, saved with identity (Step 16). null = none
+    public StatType? speciesBonusAttribute;
+
     public int baseMaxHP;
-    public int baseInitiative;
     public int moveSpeed = 6;
     public int hpDamage = 0;
     public int level = 1;
     public int xp = 0;
     public int xpToNextLevel = 1000;
     public int featPointsAvailable = 0;
+    public int bonusFeatPointsAvailable = 0; //Class bonus feat picks (class feat cadence): class bonus list feats only
     public int skillRanksAvailable = 0;
     public int manifesterLevel = 0;
     public int powerPointsSpent = 0;
@@ -29,8 +34,16 @@ public class CharacterData
     public int zeroLevelUsesSpent = 0;
     public int psionicResistance = 0;
     public int respecCount = 0;
+    public bool followsRoute = true; //M30: a pregen still on its pre-written route (pre-selected picks); cleared for good by a deviating level-up or a respec. No effect without a route
     public int cyberneticCapacityBonus = 0;
     public int deathRound = -1; // Set when unit dies; -1 means alive. Used by miracle actions.
+
+    //M30 HP: each level's hit die result in level order (level 1 = the die maximum), so an Endurance change
+    //recalculates HP from the original rolls
+    public List<int> hitDieRolls = new List<int>();
+    //Rolled when a level-up session first opens for the next level and used when that level applies (0 = none),
+    //so cancelling and reopening can't re-roll it
+    public int pendingHitDieRoll = 0;
 
     public int power;
     public int agility;
@@ -39,7 +52,7 @@ public class CharacterData
     public int insight;
     public int presence;
 
-    public bool levelUpPending = false;
+    public bool isPreview = false; //M30: level-up session preview copy (CloneForPreview); never saved
     public bool isIncapacitated = false;
     public bool incapacitatedWithoutRollback = false; //Microcosm: Hub restore skips the snapshot rollback
     public bool defensiveManifesting = false; //Stance: while threatened, manifest defensively (concentration
@@ -54,6 +67,7 @@ public class CharacterData
     public List<string> takenChoiceOptionIds = new List<string>();
     public List<string> pendingChoiceNodeIds = new List<string>(); 
     public List<string> knownPowerIds = new List<string>();
+    public List<int> forfeitedPowerSlots = new List<int>(); //M30: power slots lost with nothing left to learn (one entry per slot: its power level)
     public List<string> preparedPowerIds = new List<string>();
     public List<string> unlockedPassiveIds = new List<string>();
 
@@ -71,28 +85,56 @@ public class CharacterData
 
     public event System.Action OnCharacterChanged;
 
-    public CharacterData(string id, string name, int hp, int initiative)
+    public CharacterData(string id, string name, int hp)
     {
         this.characterId = id;
         this.name = name;
+        this.portraitId = id; //M31: pregens (and enemies) default to their own ID; custom characters set it at creation
         this.baseMaxHP = hp;
-        this.baseInitiative = initiative;
         baseActionIds = new List<string>(ActionIds.Universal);
     }
 
+    //M31: a unique ID for a custom character. Pregens keep their fixed PregenIds values
+    public static string NewCustomId()
+    {
+        return "custom_" + System.Guid.NewGuid().ToString("N");
+    }
+
+    //M31 (D13): a pregen is a squad character whose ID has a pre-written route; custom characters have none.
+    //Not for use while PregenDatabase is still initializing (pregen Build() runs inside its static initializer)
+    public bool IsPregen => !isEnemy && PregenDatabase.GetPlan(characterId) != null;
+
+    //M30: XP banks; a level applies only when the player completes its level-up (ApplyBankedLevel)
     public void GainXP(int amount)
     {
         xp += amount;
-
-        while (xp >= xpToNextLevel)
-        {
-            xp -= xpToNextLevel;
-            LevelUp();
-            xpToNextLevel = CharacterProgression.GetXPToNextLevel(level);
-        }
     }
 
-    public void LevelUp()
+    //Enough XP banked for the next level. Computed, not stored: the save already keeps xp and xpToNextLevel
+    public bool CanLevelUp => !isEnemy && level < CharacterProgression.MaxLevel && xp >= xpToNextLevel;
+
+    //Spends one level's worth of banked XP and applies exactly one level. Called when the player
+    //completes a level-up (one level at a time, so per-level rules always see the right level)
+    public void ApplyBankedLevel(bool autoApplyRoute)
+    {
+        if (!CanLevelUp) return;
+
+        xp -= xpToNextLevel;
+        LevelUp(autoApplyRoute);
+        xpToNextLevel = CharacterProgression.GetXPToNextLevel(level);
+    }
+
+    //M30 respec: re-takes one of the levels a respec removed, through the level-up screens. No XP is spent: the respec
+    //keeps the character's XP and only rebuilds the choices (RespecManager)
+    public void ApplyRespecLevel()
+    {
+        if (level >= CharacterProgression.MaxLevel) return;
+
+        LevelUp(autoApplyRoute: false);
+        xpToNextLevel = CharacterProgression.GetXPToNextLevel(level);
+    }
+
+    public void LevelUp(bool autoApplyRoute)
     {
         level++;
 
@@ -110,8 +152,12 @@ public class CharacterData
         var classDef = ClassDatabase.Get(classId);
         if (classDef != null)
         {
-            classDef.ApplyLevelUp(this, level);
-            AudioEventBus.Fire(AudioEventIds.GameFlow.LevelUp);
+            //A pending roll (made when the level-up session opened) is used once; otherwise the class rolls
+            int? hitDieRoll = pendingHitDieRoll > 0 ? pendingHitDieRoll : (int?)null;
+            pendingHitDieRoll = 0;
+            classDef.ApplyLevelUp(this, level, hitDieRoll);
+            if (!isPreview)
+                AudioEventBus.Fire(AudioEventIds.GameFlow.LevelUp);
             skillRanksAvailable += GetSkillRanksPerLevel(classDef);
         }
         else
@@ -129,11 +175,10 @@ public class CharacterData
         //Future: ClassDefinition.GetUnlocksAtLevel(level) populates this
         OnLevelUp?.Invoke(this, level);
 
-        if (!isEnemy)
-            levelUpPending = true;
-
-        // DEBUG BYPASS: pregens auto-apply their pre-written route (see PregenProgression)
-        PregenProgression.ApplyPlannedLevel(this, level);
+        //Pregen route applied automatically only for non-interactive builds (pregen Build, Debug Squad Level,
+        //Debug Grant XP with auto-apply on). The level-up screens apply the player's picks instead
+        if (autoApplyRoute)
+            PregenProgression.ApplyPlannedLevel(this, level);
 
         CombatLog.Add($"{name} leveled up to {level}");
     }
@@ -141,6 +186,46 @@ public class CharacterData
     public bool HasFeat(string featId)
     {
         return equippedFeatIds.Contains(featId);
+    }
+
+    //M30 level-up preview: a deep copy the level-up session levels and applies its draft to, so the screens show
+    //the result of earlier picks without touching this character. Event subscribers are not copied, and
+    //isPreview suppresses side effects outside the character (sounds, squad inventory)
+    public CharacterData CloneForPreview()
+    {
+        var copy = (CharacterData)MemberwiseClone();
+        copy.OnCharacterChanged = null;
+        copy.OnLevelUp = null;
+        copy.isPreview = true;
+
+        copy.backgroundSkillChoices = new List<SkillType>(backgroundSkillChoices);
+        copy.unlockedActions = new List<string>(unlockedActions);
+        copy.baseActionIds = new List<string>(baseActionIds);
+        copy.equippedFeatIds = new List<string>(equippedFeatIds);
+        copy.unlockedFeatIds = new List<string>(unlockedFeatIds);
+        copy.takenChoiceOptionIds = new List<string>(takenChoiceOptionIds);
+        copy.pendingChoiceNodeIds = new List<string>(pendingChoiceNodeIds);
+        copy.knownPowerIds = new List<string>(knownPowerIds);
+        copy.forfeitedPowerSlots = new List<int>(forfeitedPowerSlots);
+        copy.preparedPowerIds = new List<string>(preparedPowerIds);
+        copy.unlockedPassiveIds = new List<string>(unlockedPassiveIds);
+        copy.classSkills = new List<SkillType>(classSkills);
+        copy.backgroundSkillBonuses = new List<StatModifier>(backgroundSkillBonuses);
+        copy.skillRanks = new Dictionary<SkillType, int>(skillRanks);
+        copy.equippedItemIds = new Dictionary<EquipmentSlot, ItemInstance>(equippedItemIds);
+        copy.abilityScoreIncreases = new Dictionary<StatType, int>(abilityScoreIncreases);
+        copy.hitDieRolls = new List<int>(hitDieRolls);
+
+        return copy;
+    }
+
+    //Hit points from the stored hit die rolls at a given Endurance modifier (minimum 1 per level, d20)
+    public int GetHitPointsFromRolls(int enduranceModifier)
+    {
+        int total = 0;
+        foreach (int roll in hitDieRolls)
+            total += ClassDefinition.GetHitPointsForRoll(roll, enduranceModifier);
+        return total;
     }
 
     public System.Action<CharacterData, int> OnLevelUp;
@@ -280,7 +365,7 @@ public class CharacterData
         {
             var species = SpeciesDatabase.Get(speciesId);
             if (species != null)
-                racial = species.GetAttributeBonus(attribute);
+                racial = species.GetAttributeBonus(attribute, speciesBonusAttribute);
         }
 
         return base_ + racial + asi;
@@ -294,6 +379,7 @@ public class CharacterData
         hpDamage = 0;
 
         featPointsAvailable = 0;
+        bonusFeatPointsAvailable = 0;
         skillRanksAvailable = 0;
         manifesterLevel = 0;
         powerPointsSpent = 0;
@@ -313,11 +399,12 @@ public class CharacterData
         unlockedActions.Clear();
         unlockedPassiveIds.Clear();
         knownPowerIds.Clear();
+        forfeitedPowerSlots.Clear();
         preparedPowerIds.Clear();
         classSkills.Clear();
         backgroundSkillBonuses.Clear();
-
-        levelUpPending = false;
+        hitDieRolls.Clear();
+        pendingHitDieRoll = 0; //respec re-rolls
     }
 
     public void NotifyChanged()

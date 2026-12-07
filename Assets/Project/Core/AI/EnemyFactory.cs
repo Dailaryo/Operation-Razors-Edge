@@ -26,6 +26,7 @@ public static class EnemyFactory
         unit.isInvulnerableTarget = def.isInvulnerableTarget; //D6-B; set here so both pipelines get it
         unit.usesDyingRules = def.usesDyingRules;             //set here so both pipelines get it
         unit.riggedSave = def.riggedSave;                     //Training: fixed natural rolls on saves (TR-02 Hardened targets)
+        unit.fixedInitiativeRoll = def.fixedInitiativeRoll;   //Training (M29): scripted turn order and initiative ties
         unit.attackPattern = def.attackPattern;               //D4; shared, read-only reference to the authored list
 
         Debug.Log($"[EnemyFactory] Built enemy: {unit.unitName} " +
@@ -55,8 +56,7 @@ public static class EnemyFactory
     //Private construction pipelines
     static Unit BuildClasslessUnit(EnemyDefinition def, ScaledStatBlock scaled, int spawnLevel)
     {
-        var data = new CharacterData(def.enemyId, def.displayName,
-            scaled.maxHP, scaled.initiative);
+        var data = new CharacterData(def.enemyId, def.displayName, scaled.maxHP);
         data.isEnemy = true;
 
         data.power = scaled.power;
@@ -89,7 +89,7 @@ public static class EnemyFactory
             data.TryEquipItem(kvp.Key, instance, out _);
         }
 
-        var unit = new Unit(def.displayName, true, scaled.maxHP, scaled.initiative);
+        var unit = new Unit(def.displayName, true, scaled.maxHP);
         unit.sourceCharacterData = data;
         unit.actionSources.Clear();
         unit.actionSources.Add(new BaseActionSource(data.baseActionIds));
@@ -158,7 +158,7 @@ public static class EnemyFactory
 
     static Unit BuildClassedUnit(EnemyDefinition def, ScaledStatBlock scaled, int spawnLevel)
     {
-        var data = new CharacterData(def.enemyId, def.displayName, 0, def.baseInitiative);
+        var data = new CharacterData(def.enemyId, def.displayName, 0);
         data.isEnemy = true;
 
         //Species substitute uses flat stat block instead of SpeciesDefinition lookup
@@ -190,9 +190,10 @@ public static class EnemyFactory
         // profile, statBonuses, damageReduction or psionicResistance, and multiplies HP by the
         // difficulty modifier after the build. Rebuild through BuildToLevel when fixed.
 
-        //Iterate level up from 2 to spawnLevel, identical to player levelling
+        //Iterate level up from 2 to spawnLevel, identical to player levelling. Non-interactive build
+        //(Milestone 30 auto-apply option); enemies have no pregen route, so nothing extra is applied
         for (int i = 2; i <= spawnLevel; i++)
-            data.LevelUp();
+            data.LevelUp(autoApplyRoute: true);
 
         //Equipped itesm
         foreach (var kvp in def.equippedItemIds)
@@ -201,7 +202,7 @@ public static class EnemyFactory
             data.TryEquipItem(kvp.Key, instance, out _);
         }
 
-        var unit = new Unit(def.displayName, true, data.baseMaxHP, data.baseInitiative);
+        var unit = new Unit(def.displayName, true, data.baseMaxHP);
         unit.sourceCharacterData = data;
         unit.actionSources.Clear();
         unit.actionSources.Add(new BaseActionSource(data.baseActionIds));

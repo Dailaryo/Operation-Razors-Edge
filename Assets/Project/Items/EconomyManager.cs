@@ -148,11 +148,8 @@ public static class EconomyManager
             return false;
         }
 
-        if (!merchant.buysAll && !merchant.acceptedItemTypes.Contains(item.itemType))
-        {
-            reason = $"{merchant.displayName} does not buy {item.itemType} items.";
-            return false;
-        }
+        //Any merchant buys any item (GDD 4.2/4.4): merchants restrict only what they sell.
+        //DEFERRED (economy pass): merchants pay more for item types they stock (MerchantDefinition.acceptedItemTypes)
 
         //Check squad inventory, items being sold must be in squad inventory,
         //not equipped on a character

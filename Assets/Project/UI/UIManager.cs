@@ -28,7 +28,15 @@ public class UIManager : MonoBehaviour
         ScreenId.Settings,
         ScreenId.SaveLoad,
         ScreenId.SystemMap,
-        ScreenId.Journal
+        ScreenId.Journal,
+        ScreenId.CharacterCreation
+    };
+
+    //Screens that hide the persistent chrome for as long as they are the main screen.
+    //Overlays opened over them (Settings, Save/Load) keep it hidden, and closing them doesn't bring it back
+    private static readonly HashSet<ScreenId> ChromeHidingScreens = new HashSet<ScreenId>
+    {
+        ScreenId.MainMenu
     };
 
     void Awake()
@@ -76,7 +84,7 @@ public class UIManager : MonoBehaviour
 
         if (chrome != null)
         {
-            chrome.SetChromeVisible(true);
+            chrome.SetChromeVisible(!ChromeHidingScreens.Contains(id));
             chrome.UpdateContext(id);
         }
     }
@@ -94,7 +102,7 @@ public class UIManager : MonoBehaviour
             panel.SetActive(true);
 
         if (chrome != null)
-            chrome.SetChromeVisible(!ChromeHidingOverlays.Contains(id));
+            chrome.SetChromeVisible(!ChromeHidingOverlays.Contains(id) && !ChromeHidingScreens.Contains(currentScreen));
     }
 
     //Back: closes the open overlay and returns to the main screen with its chrome
@@ -105,7 +113,7 @@ public class UIManager : MonoBehaviour
         CloseCurrentOverlay();
 
         if (chrome != null)
-            chrome.SetChromeVisible(true);
+            chrome.SetChromeVisible(!ChromeHidingScreens.Contains(currentScreen));
     }
 
     public ScreenId GetCurrentScreen() => currentScreen;
@@ -146,6 +154,9 @@ public class UIManager : MonoBehaviour
                 break;
             case GameFlowManager.GameState.Ending:
                 ShowScreen(ScreenId.Ending);
+                break;
+            case GameFlowManager.GameState.MainMenu:
+                ShowScreen(ScreenId.MainMenu);
                 break;
         }
     }

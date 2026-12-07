@@ -8,8 +8,7 @@ public static class GrokBaird
         var data = new CharacterData(
             id:         PregenIds.GrokBaird,
             name:       "Grok Baird",
-            hp:         15,
-            initiative: 0
+            hp:         15
         );
 
         // Identity
@@ -20,13 +19,14 @@ public static class GrokBaird
         data.level        = 1;
 
         // Ability Scores
-        // 25-point buy, before species modifiers (applied by SpeciesDefinition)
-        data.power     = 14;
-        data.agility   = 10;
-        data.endurance = 16;
-        data.cognition = 9;
-        data.insight   = 12;
-        data.presence  = 10;
+        // 25-point buy (Pathfinder costs), before species modifiers (applied by SpeciesDefinition).
+        // Route (BuildRoute) predates this buy and is reworked in the sourcebook class passes
+        data.power = 15;
+        data.agility = 12;
+        data.endurance = 18;
+        data.cognition = 8;
+        data.insight = 14;
+        data.presence = 7;
 
         // Background selections
         // Military: Athletics and Survival are already class skills → +1 competence each.

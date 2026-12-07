@@ -27,7 +27,7 @@ public class CombatManager : MonoBehaviour, ICombatInputHandler
 
     public bool IsPlayerTurn => turnManager.IsPlayerTurn();
 
-    public System.Action<List<Unit>> OnCombatEnded;
+    public System.Action<List<Unit>, CombatEndState> OnCombatEnded;
 
     private EncounterData currentEncounter;
     private MissionState missionState;
@@ -280,7 +280,7 @@ public class CombatManager : MonoBehaviour, ICombatInputHandler
         }
 
         CleanUpUnits();
-        OnCombatEnded?.Invoke(playerUnits);
+        OnCombatEnded?.Invoke(playerUnits, endState); //end state passed directly: GameFlowManager.EndCombat runs after this
         gameFlowManager.EndCombat(endState);
     }
 
@@ -1171,12 +1171,14 @@ public class CombatManager : MonoBehaviour, ICombatInputHandler
     {
         foreach (var unit in units)
         {
-            int roll = Random.Range(1, 21);
+            int roll = unit.fixedInitiativeRoll ?? Random.Range(1, 21); //training drills can fix the d20
             int stat = unit.GetDerivedStat(StatType.Initiative);
 
+            unit.initiativeModifier = stat; //kept for the resolution tie-break (higher modifier first)
             unit.initiativeRoll = roll + stat;
 
-            Debug.Log($"{unit.unitName} initiative set: {roll} + {stat} = {unit.initiativeRoll}");
+            Debug.Log($"{unit.unitName} initiative set: {roll}{(unit.fixedInitiativeRoll.HasValue ? " (fixed)" : "")} " +
+                      $"+ {stat} = {unit.initiativeRoll}");
         }
     }
 
@@ -1316,6 +1318,7 @@ public class CombatManager : MonoBehaviour, ICombatInputHandler
             unit.OnDeath += HandleUnitDeath; //same subscription StartCombat gives starting units; Kill() routes defeat through OnDeath
             ThreatZoneManager.RegisterUnit(unit);
             enemyUnits.Add(unit);
+            RollInitiative(new List<Unit> { unit }); //reinforcements roll on arrival like starting units (d20 + modifier)
             AuraOfCalm.Register(unit);
         }
     }
@@ -1411,6 +1414,25 @@ public class CombatManager : MonoBehaviour, ICombatInputHandler
         FinishCombat(CombatEndState.Retreat);
     }
 
+    //M30 Return to Main Menu: abandons the encounter with no outcome. None of the end-of-combat path runs
+    //(no XP, loot, rewards, incapacitation or campaign record) because the session is discarded anyway:
+    //New Game and Continue/Load rebuild everything. Planning phase only, like DebugExitCombat,
+    //so a turn is never cut off halfway through resolving. Returns false when it can't abandon yet
+    public bool AbandonCombat()
+    {
+        if (!CanPlan) return false;
+
+        CombatLog.Add($"[Combat] Abandoned: {currentEncounter?.encounterName}.");
+        ClearTargeting();
+        actionPlanner.Clear();
+        GridHighlighter.Instance.ClearAll();
+        CleanUpUnits();
+        turnManager.SetState(TurnManager.CombatState.Ended);
+        LootQueue.Clear();
+        SquadManager.Instance.SetLiveCombatUnits(new List<Unit>());
+        return true;
+    }
+
     //DEBUG (dev builds): kills the given units through the normal defeat path (Kill -> OnDeath -> ProcessDefeat).
     //Squad members are incapacitated (Hub snapshot rollback); enemies are defeated and count toward escalation triggers.
     //Invulnerable training targets refuse (Kill logs it). Planning phase only.
@@ -1434,9 +1456,10 @@ public class CombatManager : MonoBehaviour, ICombatInputHandler
 
         if (killed.Count == 0) return;
 
-        //Drop planned actions by or against the killed units, so nothing resolves for them
+        //Drop planned actions by the killed units. Actions against them stay, so the resolution
+        //re-check retargets or converts them to Defend, the same as a target that dies mid-round.
         foreach (var kvp in actionPlanner.GetAllPlanned())
-            kvp.Value.RemoveAll(a => killed.Contains(a.source) || killed.Contains(a.target));
+            kvp.Value.RemoveAll(a => killed.Contains(a.source));
 
         if (PersistentChromeController.Instance != null)
             PersistentChromeController.Instance.RefreshPortraits();
