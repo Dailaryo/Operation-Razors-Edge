@@ -57,13 +57,12 @@ public class RespecManager : MonoBehaviour
         //Respec treats every character as custom (3.6): a pregen leaves its route for good, so the screens offer no defaults
         data.followsRoute = false;
 
-        //M31 (D8): back to level 0 from a respec draft: the class resets to the new-character default (every class offered
-        //on the Class screen); species, background, base scores and the species bonus are kept. The player re-takes every
-        //level, 1 to the old level, through the level-up screens (LevelUpUIController.OpenRespec); the last one calls
-        //FinalizeRespec
+        //M31 (D8): back to level 0 from a respec draft (species, background, base scores and the species bonus are kept;
+        //M32: no class at level 0). The player re-takes every level, 1 to the old level, through the level-up screens
+        //(LevelUpUIController.OpenRespec), choosing the class at each one; the last one calls FinalizeRespec
         respecDraft = CharacterCreationDraft.ForRespec(data);
         respecDraft.Apply(data);
-        Debug.Log($"[RespecManager] {data.name}: respec to level {targetLevel} begun, class reset to {data.classId}");
+        Debug.Log($"[RespecManager] {data.name}: respec to level {targetLevel} begun; every class is offered at every level");
 
         failReason = null;
         return true;

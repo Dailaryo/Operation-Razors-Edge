@@ -14,9 +14,7 @@ public class ArtilleristSuppressionFireEffect : IActionEffect
 
         List<Vector2Int> lineTiles = GetLineTiles(attackerPos, targetPos);
 
-        int level  = ctx.attacker.sourceCharacterData?.level ?? 1;
-        int powMod = ctx.attacker.GetModifier(StatType.Power);
-        int saveDC = 10 + (level / 2) + powMod;
+        int saveDC = ctx.attacker.GetClassFeatureDC(ClassIds.Dreadnought, StatType.Power); //M32: Dreadnought level
 
         foreach (Unit unit in resolver.GetAllUnits())
         {

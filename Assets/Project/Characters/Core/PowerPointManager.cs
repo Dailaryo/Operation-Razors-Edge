@@ -51,25 +51,29 @@ public static class PowerPointManager
 
     //Max pool calculation
 
+    //M32: base points from each psionic class's progression at its own class level. Bonus points use the 3.5 rule on
+    //manifesterLevel, which only rises on psionic class levels (plus Psionic Affinity)
     public static int CalculateMaxPowerPoints(Unit unit)
     {
         if (unit.sourceCharacterData == null) return 0;
 
         var data = unit.sourceCharacterData;
-        var classDef = ClassDatabase.Get(data.classId);
+        var psionicClasses = data.GetPsionicClasses();
+        if (psionicClasses.Count == 0) return 0;
 
-        if (classDef == null || !classDef.isPsionicClass) return 0;
-
-        //Base points from class progression table
+        //Base points from each psionic class's progression table, at that class's level
         int basePoints = 0;
-        if (classDef.powerPointProgression != null &&
-            classDef.powerPointProgression.TryGetValue(data.level, out int tableValue))
+        foreach (var classDef in psionicClasses)
         {
-            basePoints = tableValue;
+            if (classDef.powerPointProgression != null &&
+                classDef.powerPointProgression.TryGetValue(data.GetClassLevel(classDef.classId), out int tableValue))
+                basePoints += tableValue;
         }
 
-        //3.5 rule: bonus PP = key ability modifier × manifester level × 1/2 (rounded down)
-        int keyMod = unit.GetModifier(classDef.psionicKeyAbility);
+        //3.5 rule: bonus PP = key ability modifier × manifester level × 1/2 (rounded down).
+        //DEFERRED (second psionic class): 3.5 works bonus PP out per class with that class's key ability; with one
+        //psionic class the first class's key ability is the same thing
+        int keyMod = unit.GetModifier(psionicClasses[0].psionicKeyAbility);
         int abilityBonus = Mathf.Max(0, keyMod * data.manifesterLevel / 2);
 
         return Mathf.Max(0, basePoints + abilityBonus);
@@ -92,8 +96,9 @@ public static class PowerPointManager
         unit.powerPoints.freeZeroLevelMax = 3 + unit.sourceCharacterData.manifesterLevel;
         unit.powerPoints.freeZeroLevelUsed = Mathf.Min(zeroLevelUsed, unit.powerPoints.freeZeroLevelMax);
 
-        Debug.Log($"{unit.unitName}: Power points initialized — {unit.powerPoints.current}/{max} PP, " +
-        $"{unit.powerPoints.FreeZeroLevelRemaining} free 0-level uses");
+        if (unit.sourceCharacterData == null || !unit.sourceCharacterData.isPreview) //level-up stat units are throwaway previews
+            Debug.Log($"{unit.unitName}: Power points initialized — {unit.powerPoints.current}/{max} PP, " +
+                      $"{unit.powerPoints.FreeZeroLevelRemaining} free 0-level uses");
     }
 
     //Expenditure

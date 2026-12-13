@@ -136,7 +136,6 @@ public static class SkillResolver
         if (!def.psionicOnly) return true;
         if (data == null) return false;
 
-        var classDef = ClassDatabase.Get(data.classId);
-        return classDef != null && classDef.isPsionicClass;
+        return data.HasPsionicClass; //M32: any psionic class, whenever it was taken
     }
 }

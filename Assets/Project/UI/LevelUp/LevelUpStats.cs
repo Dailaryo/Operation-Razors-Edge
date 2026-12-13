@@ -27,6 +27,30 @@ public static class LevelUpStats
         ppPool = unit.powerPoints != null ? unit.powerPoints.max : 0;
     }
 
+    //M32 (D1): base attack and base saves are each class's whole-number bonus at its own class level, added together
+    public static int GetTotalBab(CharacterData data)
+    {
+        int total = 0;
+        foreach (var classId in data.GetClassesInOrder())
+        {
+            var classDef = ClassDatabase.Get(classId);
+            if (classDef != null) total += classDef.GetBAB(data.GetClassLevel(classId));
+        }
+        return total;
+    }
+
+    public static int GetTotalSave(CharacterData data,
+        System.Func<ClassDefinition, ClassDefinition.SaveProgression> progression)
+    {
+        int total = 0;
+        foreach (var classId in data.GetClassesInOrder())
+        {
+            var classDef = ClassDatabase.Get(classId);
+            if (classDef != null) total += classDef.GetSaveBonus(progression(classDef), data.GetClassLevel(classId));
+        }
+        return total;
+    }
+
     public static string Signed(int value)
     {
         return value >= 0 ? $"+{value}" : value.ToString();

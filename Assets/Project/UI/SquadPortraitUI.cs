@@ -47,7 +47,7 @@ public class SquadPortraitUI : MonoBehaviour
         //Card text: name, level and class display name, plus incapacitated state
         if (nameLabel != null)
         {
-            string text = $"{boundCharacter.name}\nLevel {boundCharacter.level} {GetClassDisplayName(boundCharacter.classId)}";
+            string text = $"{boundCharacter.name}\nLevel {boundCharacter.level} {boundCharacter.GetClassSummary()}";
 
             if (boundCharacter.isIncapacitated)
                 text += "\n<color=#E05050>Incapacitated</color>";
@@ -113,15 +113,6 @@ public class SquadPortraitUI : MonoBehaviour
     {
         return GameFlowManager.Instance != null &&
                GameFlowManager.Instance.currentState == GameFlowManager.GameState.Combat;
-    }
-
-    //ClassDatabase.Get throws on a null key, so guard before the lookup
-    static string GetClassDisplayName(string classId)
-    {
-        if (string.IsNullOrEmpty(classId)) return "No class";
-
-        var classDef = ClassDatabase.Get(classId);
-        return classDef != null ? classDef.displayName : classId;
     }
 
     void HandleCharacterChanged()

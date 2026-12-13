@@ -289,7 +289,7 @@ public static class ActionDatabase
                 category:       ActionDefinition.ActionCategory.Free,
                 effects:        new List<IActionEffect>
                 {
-                    new RestoreResourceEffect(2)
+                    new RestoreResourceEffect(ResourceIds.CyberneticPower, 2)
                 },
                 requiresLoS:    false
             )},
@@ -308,7 +308,8 @@ public static class ActionDatabase
                 },
                 attackType: ActionDefinition.AttackType.None,
                 requiresLoS: false,
-                resourceCost: 1
+                resourceCost: 1,
+                resourceId: ResourceIds.CyberneticPower
             )},
 
             { ActionIds.DiagnoseWeakness, new ActionDefinition(
@@ -346,7 +347,8 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false,
-                resourceCost:   2
+                resourceCost:   2,
+                resourceId: ResourceIds.CyberneticPower
             )},
 
             { ActionIds.SystemOverride, new ActionDefinition(
@@ -363,7 +365,8 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    true,
-                resourceCost:   2
+                resourceCost:   2,
+                resourceId: ResourceIds.CyberneticPower
             )},
 
             { ActionIds.EmergencyPatch, new ActionDefinition(
@@ -380,7 +383,8 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false,
-                resourceCost:   1
+                resourceCost:   1,
+                resourceId: ResourceIds.CyberneticPower
             ) { retargetHP = ActionDefinition.RetargetHP.Lowest } },
 
             { ActionIds.FullSpectrumInterface, new ActionDefinition(
@@ -402,7 +406,8 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false,
-                resourceCost:   3
+                resourceCost:   3,
+                resourceId: ResourceIds.CyberneticPower
             )},
 
             { ActionIds.CommandOverrideAction, new ActionDefinition(
@@ -433,7 +438,8 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false,
-                resourceCost:   1
+                resourceCost:   1,
+                resourceId: ResourceIds.CyberneticPower
             )},
 
             { ActionIds.OverdriveProtocol, new ActionDefinition(
@@ -449,7 +455,8 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false,
-                resourceCost:   3
+                resourceCost:   3,
+                resourceId: ResourceIds.CyberneticPower
             )},
 
             { ActionIds.ArmamentBurst, new ActionDefinition(
@@ -467,7 +474,8 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.Ranged,
                 requiresLoS:    false,
-                resourceCost:   3
+                resourceCost:   3,
+                resourceId: ResourceIds.CyberneticPower
             )},
 
             { ActionIds.TerminalForce, new ActionDefinition(
@@ -485,7 +493,8 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.Ranged,
                 requiresLoS:    true,
-                resourceCost:   4
+                resourceCost:   4,
+                resourceId: ResourceIds.CyberneticPower
             )},
 
             // ── GHOST PROTOCOL ─────────────────────────────────────────────────────────
@@ -502,7 +511,8 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false,
-                resourceCost:   1
+                resourceCost:   1,
+                resourceId: ResourceIds.CyberneticPower
             )},
 
             { ActionIds.NeuralIntrusion, new ActionDefinition(
@@ -519,7 +529,8 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    true,
-                resourceCost:   2
+                resourceCost:   2,
+                resourceId: ResourceIds.CyberneticPower
             )},
 
             { ActionIds.CascadeBurst, new ActionDefinition(
@@ -535,7 +546,8 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false,
-                resourceCost:   3
+                resourceCost:   3,
+                resourceId: ResourceIds.CyberneticPower
             )},
 
             { ActionIds.GridCollapse, new ActionDefinition(
@@ -551,7 +563,8 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false,
-                resourceCost:   4
+                resourceCost:   4,
+                resourceId: ResourceIds.CyberneticPower
             )},
 
             // ── VANGUARD ───────────────────────────────────────────────────────────────
@@ -569,7 +582,8 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false,
-                resourceCost:   2
+                resourceCost:   2,
+                resourceId: ResourceIds.CyberneticPower
             )},
 
             { ActionIds.CoordinatedFire, new ActionDefinition(
@@ -586,7 +600,8 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    true,
-                resourceCost:   1
+                resourceCost:   1,
+                resourceId: ResourceIds.CyberneticPower
             )},
 
             { ActionIds.ShieldProtocol, new ActionDefinition(
@@ -603,7 +618,8 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false,
-                resourceCost:   2
+                resourceCost:   2,
+                resourceId: ResourceIds.CyberneticPower
             )},
 
             { ActionIds.HighCommand, new ActionDefinition(
@@ -619,7 +635,8 @@ public static class ActionDatabase
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false,
-                resourceCost:   4
+                resourceCost:   4,
+                resourceId: ResourceIds.CyberneticPower
             )},
 
             { ActionIds.ActivateElectronicShroud, new ActionDefinition(
@@ -1148,7 +1165,7 @@ public static class ActionDatabase
                 {
                     new ApplySelfStatusEffectEffect(unit =>
                     {
-                        int classLevel = unit.sourceCharacterData?.level ?? 1;
+                        int classLevel = unit.GetClassLevel(ClassIds.Dreadnought); //M32: duration and fatigue
 
                         bool upgraded = unit.sourceCharacterData != null &&
                             unit.sourceCharacterData.unlockedPassiveIds
@@ -1160,7 +1177,8 @@ public static class ActionDatabase
                     })
                 },
                 attackType: ActionDefinition.AttackType.None,
-                resourceCost: 1
+                resourceCost: 1,
+                resourceId: ResourceIds.AbilitySurge
             )},
 
             { ActionIds.BastionBulwark, new ActionDefinition(

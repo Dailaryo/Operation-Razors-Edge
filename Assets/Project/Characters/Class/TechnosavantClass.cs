@@ -417,7 +417,7 @@ public static class TechnosavantClass
         );
 
         def.resource = new ResourceDefinition(
-            resourceId: "technosavant_power",
+            resourceId: ResourceIds.CyberneticPower,
             displayName: "Cybernetic Power",
             regenMode: ResourceDefinition.RegenMode.FullOnCombatStart,
             baseMax: 4);

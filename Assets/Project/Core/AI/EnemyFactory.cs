@@ -177,7 +177,6 @@ public static class EnemyFactory
             data.speciesId = def.speciesId;
         }
 
-        data.classId = def.classId;
         data.level = 1;
         data.moveSpeed = def.moveSpeed;
         data.size = def.size;
@@ -185,15 +184,15 @@ public static class EnemyFactory
 
         // DEFERRED (G5, until the first classed enemy is authored): this pipeline does not match
         // CharacterBuilder.BuildToLevel. It starts at level 1 with 0 HP and loops LevelUp from 2,
-        // so it skips species.Apply, ApplyClassSkills and all level-1 class grants. It also ignores
-        // def.additionalActionIds, def.levelActionUnlocks and def.featIds, applies no progression
+        // so it skips species.Apply and all level-1 class grants (M32: and records no level-1 class, so class levels
+        // run one short). It also ignores def.additionalActionIds, def.levelActionUnlocks and def.featIds, applies no progression
         // profile, statBonuses, damageReduction or psionicResistance, and multiplies HP by the
         // difficulty modifier after the build. Rebuild through BuildToLevel when fixed.
 
         //Iterate level up from 2 to spawnLevel, identical to player levelling. Non-interactive build
         //(Milestone 30 auto-apply option); enemies have no pregen route, so nothing extra is applied
         for (int i = 2; i <= spawnLevel; i++)
-            data.LevelUp(autoApplyRoute: true);
+            data.LevelUp(def.classId, autoApplyRoute: true); //M32: enemies keep a single class (no multiclassing)
 
         //Equipped itesm
         foreach (var kvp in def.equippedItemIds)

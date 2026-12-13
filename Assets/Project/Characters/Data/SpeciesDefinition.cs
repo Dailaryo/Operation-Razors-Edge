@@ -30,6 +30,11 @@ public class SpeciesDefinition
     //CharacterData.speciesBonusAttribute. 0 = none. Set in SpeciesDatabase with an object initializer
     public int flexibleAttributeBonus = 0;
 
+    //M32 (D8): manifester levels added on the character's first psionic class level, whenever it is taken (Phytonian
+    //Psionic Affinity: +1 for penetration and the augmentation cap, NOT save DCs). Set in SpeciesDatabase with an object
+    //initializer. Applied by ClassDefinition.ApplyFirstLevel
+    public int manifesterLevelBonus = 0;
+
     //Action and Effect sources
     public IActionSource actionSource;
     public IEffectSource effectSource;

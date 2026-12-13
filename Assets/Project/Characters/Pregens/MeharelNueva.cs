@@ -13,7 +13,6 @@ public static class MeharelNueva
 
         // Identity
         data.speciesId    = SpeciesIds.Cryptian;
-        data.classId      = ClassIds.Infiltrator;
         data.backgroundId = BackgroundIds.Criminal;
         data.isEnemy      = false;
         data.level        = 1;
@@ -37,7 +36,7 @@ public static class MeharelNueva
             SkillType.DisableDevice,
         };
 
-        CharacterBuilder.BuildToLevel(data, 1);
+        CharacterBuilder.BuildToLevel(data, 1, ClassIds.Infiltrator);
 
         return data;
     }

@@ -31,17 +31,18 @@ public class ConfirmScreen : LevelUpScreen
         var after = session.Preview;
         var leveled = session.LeveledBase;
         var draft = session.Draft;
-        var classDef = ClassDatabase.Get(after.classId);
+        var classDef = LevelUpDraft.GetLevelClass(leveled); //M32: the class this level is taken in
 
         if (countersText != null)
-            countersText.text = $"{before.name}: level {before.level} -> {after.level}    ({classDef?.displayName ?? after.classId})";
+            countersText.text = $"{before.name}: level {before.level} -> {after.level}    " +
+                                (classDef != null ? $"({classDef.displayName} {leveled.GetClassLevel(classDef.classId)})" : "");
 
-        //Pregen route: confirming picks that differ from it takes the pregen off its route for good
-        if (session.RouteDraft != null && !draft.Matches(session.RouteDraft))
+        //Pregen route: confirming another class, or picks that differ from it, takes the pregen off its route for good
+        if (session.LeavesRoute)
         {
             AddHeader("Pregen route");
-            AddItem($"These picks differ from {before.name}'s route. Confirming takes {before.name} off the route for " +
-                    "good: no pre-selected picks at later levels.");
+            AddItem($"This class or these picks differ from {before.name}'s route. Confirming takes {before.name} off the " +
+                    "route for good: no pre-selected picks at later levels.");
         }
 
         //Character
@@ -51,7 +52,7 @@ public class ConfirmScreen : LevelUpScreen
         GetUnitStats(after, out int hpAfter, out int ppAfter);
         AddItem($"Hit points: {hpBefore} -> {hpAfter}");
 
-        if (classDef != null && classDef.isPsionicClass)
+        if (after.HasPsionicClass)
             AddItem($"Power points: {ppBefore} -> {ppAfter}");
 
         if (draft.abilityIncrease.HasValue)

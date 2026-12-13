@@ -42,6 +42,7 @@ public class LevelUpUIController : MonoBehaviour
     [Header("Description Pane")]
     [SerializeField] private TMP_Text descriptionTitleText;
     [SerializeField] private TMP_Text descriptionBodyText;
+    [SerializeField] private ScrollRect descriptionScroll; //M32: scrolls the body text; reset to the top on each description
 
     [Header("Navigation")]
     [SerializeField] private Button backButton;
@@ -56,6 +57,7 @@ public class LevelUpUIController : MonoBehaviour
     public LevelUpDraft RouteDraft { get; private set; }    //the pregen route's picks for this level; null when not on a route
     public List<string> PreviewProblems { get; } = new List<string>();
     public Screen CurrentScreen { get; private set; }
+    public string ChosenClassId { get; private set; } //M32: the class this level is taken in (Class screen)
     public int NewLevel => Character != null ? Character.level + 1 : 0;
     //M31 multi-level session (respec, creation, joining level): levels up to TargetLevel with no XP spent and no route,
     //one session after another. The owner's callbacks run when the last level is confirmed (onFinished) or on Cancel
@@ -70,9 +72,8 @@ public class LevelUpUIController : MonoBehaviour
     private bool CanBackOut => onBack != null && NewLevel == firstLevel;
 
     //M31: the creation draft for a new character or a respec (null for a standard level-up). On the first level, the Class
-    //screen sets its class and the Attributes screen its base scores; each change rebuilds the character
-    //(RebuildFromCreation). DEFERRED (M32 Multiclassing): standard level-ups make every class selectable too, defaulting
-    //to the character's highest-level class
+    //screen's pick is also recorded as its class (M32: the level-1 default) and the Attributes screen sets its base scores
+    //(a change rebuilds the level-0 character, RebuildFromCreation). M32: every level-up offers every class (SelectClass)
     public CharacterCreationDraft CreationDraft { get; private set; }
     public bool CanChangeClass => CreationDraft != null && NewLevel == firstLevel;
 
@@ -171,48 +172,105 @@ public class LevelUpUIController : MonoBehaviour
         Instance.Begin(character);
     }
 
-    //M31 new character and respec: a class (or, Step 9, base score) change rebuilds the level-0 character from the
-    //creation draft in place and restarts this level's picks on the current screen. First level only
+    //M31 new character: a base score change (point buy) rebuilds the level-0 character from the creation draft in place
+    //and restarts this level's picks on the current screen. First level only. M32: a class change no longer rebuilds
+    //(the level-0 character has no class, D9): SelectClass restarts the level instead
     public void RebuildFromCreation()
     {
         if (CreationDraft == null || Character == null) return;
 
         var screen = CurrentScreen;
-        CreationDraft.Apply(Character); //BuildToLevel(0): class skills, background overlap, pending hit die all reset
-        Begin(Character, screen);
+        CreationDraft.Apply(Character); //BuildToLevel(0): species and background; pending hit die rolls reset
+        Begin(Character, screen, ChosenClassId);
     }
 
-    void Begin(CharacterData character, Screen startScreen = Screen.Class)
+    //classId: the class this level is taken in (null = the default, DefaultClassId). M32: SelectClass restarts the level
+    //here with another class, which clears its picks
+    void Begin(CharacterData character, Screen startScreen = Screen.Class, string classId = null)
     {
         Character = character;
 
-        //This level's HP roll: made once, when the session first opens, and kept on the character until the level
-        //applies, so cancelling and reopening can't re-roll it (level 1 is always the maximum). A natural 1 may
-        //be rerolled from the Summary screen (RerollHitDie)
-        if (character.pendingHitDieRoll == 0)
-        {
-            var classDef = ClassDatabase.Get(character.classId);
-            if (classDef != null)
-            {
-                character.pendingHitDieRoll = classDef.RollHitDie(NewLevel);
-                CombatLog.Add($"{character.name} rolls d{classDef.hitDie} for level {NewLevel} HP: {character.pendingHitDieRoll}");
-            }
-        }
+        //Pregen route (3.5): a pregen still on its route starts with the level's route picks pre-selected, for its route
+        //class only. Multi-level sessions (respec, creation, joining level) never use a route: nothing is pre-selected
+        routeStep = IsMultiLevel ? null : GetRouteStep(character, NewLevel);
+        ChosenClassId = classId ?? DefaultClassId();
+
+        EnsurePendingHitDieRoll();
 
         LeveledBase = BuildPreview(null, null);
 
-        //Pregen route (3.5): a pregen still on its route starts with the level's route picks pre-selected.
         //RouteDraft is kept apart for the deviation check at Confirm
-        //Multi-level sessions (respec, creation, joining level) never use a route: nothing is pre-selected
-        routeStep = IsMultiLevel ? null : GetRouteStep(character, NewLevel);
-        RouteDraft = routeStep != null ? LevelUpDraft.FromPlan(routeStep, LeveledBase) : null;
-        Draft = routeStep != null ? LevelUpDraft.FromPlan(routeStep, LeveledBase) : new LevelUpDraft();
+        bool onRouteClass = routeStep != null && ChosenClassId == RouteClassId;
+        RouteDraft = onRouteClass ? LevelUpDraft.FromPlan(routeStep, LeveledBase) : null;
+        Draft = onRouteClass ? LevelUpDraft.FromPlan(routeStep, LeveledBase) : new LevelUpDraft();
         RefreshPreview();
 
         WireButtons();
 
-        Debug.Log($"=== LEVEL UP: {character.name} (Level {NewLevel}) ===");
+        Debug.Log($"=== LEVEL UP: {character.name} (Level {NewLevel}, {ChosenClassId}) ===");
         ShowScreen(startScreen);
+    }
+
+    //M32 (D12): the first level of creation or respec takes the creation draft's class; a pregen on its route its route
+    //class; otherwise the class with the most levels, ties to the most recent (CharacterData.GetDefaultLevelUpClassId)
+    string DefaultClassId()
+    {
+        if (CanChangeClass) return CreationDraft.classId;
+        if (routeStep != null) return RouteClassId;
+        string defaultId = Character.GetDefaultLevelUpClassId();
+        if (defaultId != null) return defaultId;
+
+        //No history and no creation draft: shouldn't happen (level 0 only exists in creation and respec). First class
+        Debug.LogWarning($"[LevelUp] {Character.name} has no class history and no creation draft: defaulting to the first class");
+        foreach (var id in ClassDatabase.Definitions.Keys) return id;
+        return null;
+    }
+
+    //Pregen routes are single class (3.8): the route class is the starting class
+    string RouteClassId => Character?.StartingClassId;
+
+    //M32 (3.8): confirming this level takes a pregen off its route: another class, or picks that differ from the route
+    public bool LeavesRoute => routeStep != null &&
+        (ChosenClassId != RouteClassId || RouteDraft == null || !Draft.Matches(RouteDraft));
+
+    //M32 (D10): this level's HP roll for the selected class, made the first time the class is selected and kept on the
+    //character until the level applies, so switching classes, cancelling or reopening can't re-roll it (level 1 is
+    //always the maximum). A natural 1 may be rerolled from the Summary screen (RerollHitDie)
+    void EnsurePendingHitDieRoll()
+    {
+        if (string.IsNullOrEmpty(ChosenClassId) || Character.pendingHitDieRolls.ContainsKey(ChosenClassId)) return;
+
+        var classDef = ClassDatabase.Get(ChosenClassId);
+        if (classDef == null) return;
+
+        int roll = classDef.RollHitDie(NewLevel);
+        Character.pendingHitDieRolls[ChosenClassId] = roll;
+        Debug.Log($"{Character.name} rolls d{classDef.hitDie} for level {NewLevel} HP ({classDef.displayName}): {roll}");
+    }
+
+    //M32: the Class screen's pick. Restarts this level with the class (picks cleared, preview rebuilt) on the Class screen.
+    //The first level of creation or respec also records it as the creation draft's class (the level-1 default if the
+    //session restarts); the level-0 character has no class (D9), so nothing is rebuilt
+    public void SelectClass(string classId)
+    {
+        if (Character == null || string.IsNullOrEmpty(classId) || classId == ChosenClassId) return;
+
+        if (CanChangeClass)
+        {
+            CreationDraft.classId = classId;
+        }
+
+        Begin(Character, Screen.Class, classId);
+    }
+
+    //M32 (3.6, D11): the favored class bonus for this level, from the Class screen buttons. Redraws the current screen
+    public void SetFavoredClassBonus(CharacterData.FavoredClassBonus bonus)
+    {
+        if (Draft == null) return;
+
+        Draft.favoredClassBonus = bonus;
+        RefreshPreview();
+        ShowScreen(CurrentScreen);
     }
 
     void WireButtons()
@@ -243,9 +301,9 @@ public class LevelUpUIController : MonoBehaviour
         try
         {
             if (IsMultiLevel)
-                copy.ApplyRespecLevel();
+                copy.ApplyRespecLevel(ChosenClassId);
             else
-                copy.ApplyBankedLevel(autoApplyRoute: false);
+                copy.ApplyBankedLevel(ChosenClassId, autoApplyRoute: false);
             if (draft != null)
                 draft.ApplyTo(copy, problems ?? new List<string>());
         }
@@ -379,6 +437,9 @@ public class LevelUpUIController : MonoBehaviour
             descriptionBodyText.text = title == null
                 ? ""
                 : (string.IsNullOrWhiteSpace(description) ? "Description pending" : description);
+
+        if (descriptionScroll != null)
+            descriptionScroll.verticalNormalizedPosition = 1f;
     }
 
     void RefreshNavigation()
@@ -442,21 +503,23 @@ public class LevelUpUIController : MonoBehaviour
 
     //A natural 1 on this level's hit die may be rerolled, by choice (purists keep it). Any other result is final.
     //Every natural 1 qualifies, so a reroll that comes up 1 again can be rerolled again. Used by SummaryScreen.
-    //DEFERRED: candidate for a customizable difficulty setting
+    //M32: the roll of the selected class. DEFERRED: candidate for a customizable difficulty setting
     public bool CanRerollHitDie()
     {
-        return Character != null && NewLevel > 1 && Character.pendingHitDieRoll == 1;
+        return Character != null && NewLevel > 1 && ChosenClassId != null &&
+               Character.pendingHitDieRolls.TryGetValue(ChosenClassId, out int roll) && roll == 1;
     }
 
     public void RerollHitDie()
     {
         if (!CanRerollHitDie()) return;
 
-        var classDef = ClassDatabase.Get(Character.classId);
+        var classDef = ClassDatabase.Get(ChosenClassId);
         if (classDef == null) return;
 
-        Character.pendingHitDieRoll = classDef.RollHitDie(NewLevel);
-        CombatLog.Add($"{Character.name} rerolls a natural 1 on d{classDef.hitDie} for level {NewLevel} HP: {Character.pendingHitDieRoll}");
+        int roll = classDef.RollHitDie(NewLevel);
+        Character.pendingHitDieRolls[ChosenClassId] = roll;
+        Debug.Log($"{Character.name} rerolls a natural 1 on d{classDef.hitDie} for level {NewLevel} HP: {roll}");
 
         LeveledBase = BuildPreview(null, null);
         RefreshPreview();
@@ -484,17 +547,17 @@ public class LevelUpUIController : MonoBehaviour
         var character = Character;
         var problems = new List<string>();
 
-        //Pregen route (3.5): any pick that differs from the route takes the pregen off it for good
-        if (RouteDraft != null && !Draft.Matches(RouteDraft))
+        //Pregen route (3.5, M32 3.8): another class, or any pick that differs from the route, takes the pregen off it for good
+        if (LeavesRoute)
         {
             character.followsRoute = false;
-            CombatLog.Add($"[LevelUp] {character.name} leaves the pregen route: later levels have no pre-selected picks.");
+            Debug.Log($"[LevelUp] {character.name} leaves the pregen route: later levels have no pre-selected picks.");
         }
 
         if (IsMultiLevel)
-            character.ApplyRespecLevel(); //no XP spent: re-takes a level (respec, creation, joining level)
+            character.ApplyRespecLevel(ChosenClassId); //no XP spent: re-takes a level (respec, creation, joining level)
         else
-            character.ApplyBankedLevel(autoApplyRoute: false);
+            character.ApplyBankedLevel(ChosenClassId, autoApplyRoute: false);
         Draft.ApplyTo(character, problems);
 
         //The preview applied cleanly, so this should never log

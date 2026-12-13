@@ -152,24 +152,27 @@ public class ClassDefinition
         }
     }
 
-    //Seeds the character's class skill list from this class.
-    //Psionic classes also gain Autohypnosis and Psicraft as bonus class skills.
-    //Must run BEFORE BackgroundDefinition.Apply so background overlap is detected correctly.
-    public void ApplyClassSkills(CharacterData data)
+    //This class's class skills: its list, plus Autohypnosis and Psicraft for a psionic class
+    public List<SkillType> GetClassSkillList()
     {
-        foreach (var skill in classSkills)
-            if (!data.classSkills.Contains(skill))
-                data.classSkills.Add(skill);
-
-        if (!isPsionicClass) return;
-
-        if (!data.classSkills.Contains(SkillType.Autohypnosis))
-            data.classSkills.Add(SkillType.Autohypnosis);
-        if (!data.classSkills.Contains(SkillType.Psicraft))
-            data.classSkills.Add(SkillType.Psicraft);
+        var list = new List<SkillType>(classSkills);
+        if (isPsionicClass)
+        {
+            if (!list.Contains(SkillType.Autohypnosis)) list.Add(SkillType.Autohypnosis);
+            if (!list.Contains(SkillType.Psicraft)) list.Add(SkillType.Psicraft);
+        }
+        return list;
     }
 
-    //Equips the feats every class grants (UniversalClassFeatIds). Runs at build/respec alongside ApplyClassSkills
+    //Adds this class's skills to the character's class skills (first level in the class, ApplyFirstLevel)
+    public void ApplyClassSkills(CharacterData data)
+    {
+        foreach (var skill in GetClassSkillList())
+            if (!data.classSkills.Contains(skill))
+                data.classSkills.Add(skill);
+    }
+
+    //Equips the feats every class grants (UniversalClassFeatIds) on the first level in the class (ApplyFirstLevel)
     public void ApplyClassFeats(CharacterData data)
     {
         foreach (var featId in UniversalClassFeatIds)
@@ -177,25 +180,66 @@ public class ClassDefinition
                 data.equippedFeatIds.Add(featId);
     }
 
+    //M32 (D9, D13): the first level in this class, at any character level. The background has already made its skill
+    //picks class skills at level 0; a pick this class also lists gains +1 competence once. Psionic Affinity applies on the
+    //character's first psionic class level (D8).
+    //DEFERRED (sourcebook passes): class weapon proficiency feats are granted here on any first level; class armor
+    //proficiency feats only when data.level == 1 (starting class, D4)
+    void ApplyFirstLevel(CharacterData data)
+    {
+        ApplyClassSkills(data);
+
+        if (!string.IsNullOrEmpty(data.backgroundId))
+            BackgroundDatabase.Get(data.backgroundId)?.ApplyClassOverlap(data, GetClassSkillList());
+
+        ApplyClassFeats(data);
+
+        if (isPsionicClass && CountPsionicLevels(data) == 1 && !string.IsNullOrEmpty(data.speciesId))
+        {
+            int bonus = SpeciesDatabase.Get(data.speciesId)?.manifesterLevelBonus ?? 0;
+            if (bonus > 0)
+            {
+                data.manifesterLevel += bonus;
+                if (!data.isPreview)
+                    Debug.Log($"{data.name}: first psionic class level, species adds +{bonus} manifester level");
+            }
+        }
+    }
+
+    //Levels the character has in psionic classes (classHistory already includes the level being applied)
+    static int CountPsionicLevels(CharacterData data)
+    {
+        int count = 0;
+        foreach (var id in data.classHistory)
+            if (ClassDatabase.Get(id)?.isPsionicClass == true)
+                count++;
+        return count;
+    }
+
     //LevelUp Application
-    //Called by CharacterData.LevelUp() - mutates CharacterData only
-    public void ApplyLevelUp(CharacterData data, int newLevel, int? hitDieRoll = null)
+    //Called by CharacterData.LevelUp() - mutates CharacterData only. M32: data.level is the new character level (Hit Dice
+    //rules); classLevel is the new level in this class (feat cadence, level table)
+    public void ApplyLevelUp(CharacterData data, int classLevel, int? hitDieRoll = null)
     {
         //HP (M30): the hit die result is stored per level, so an Endurance change recalculates from the original rolls
-        int roll = GetHitDieResult(data, newLevel, hitDieRoll);
+        int roll = GetHitDieResult(data, data.level, hitDieRoll); //Hit Dice rule: character level (level 1 = maximum)
         int endMod = CharacterProgression.GetAbilityModifier(data.GetAttributeScore(StatType.Endurance));
         int hpGain = GetHitPointsForRoll(roll, endMod);
 
         data.hitDieRolls.Add(roll);
         data.baseMaxHP += hpGain;
 
-        if (!data.isEnemy)
-            CombatLog.Add($"{data.name} HP: d{hitDie} {(newLevel <= 1 ? "maximum" : "roll")} {roll} " +
+        if (!data.isEnemy && !data.isPreview)
+            Debug.Log($"{data.name} HP: d{hitDie} {(data.level <= 1 ? "maximum" : "roll")} {roll} " +
                           $"{(endMod >= 0 ? "+" : "-")} {Mathf.Abs(endMod)} Endurance = +{hpGain} HP");
+
+        //M32: the first level in this class, at any character level (class skills, background overlap, class feats)
+        if (classLevel == 1)
+            ApplyFirstLevel(data);
 
         //Class bonus feat cadence: a separate pick, limited to this class's bonus list (IsBonusFeatAllowed).
         //Character-level feats stay on featPointsAvailable (CharacterData.LevelUp)
-        if (featCadence.Contains(newLevel))
+        if (featCadence.Contains(classLevel))
         {
             data.bonusFeatPointsAvailable++;
             if (!data.isEnemy)
@@ -205,7 +249,7 @@ public class ClassDefinition
         }
 
         //Action unlocks - record IDs on CharacterData for ClassActionSource to read
-        if (levelTable.TryGetValue(newLevel, out var entries))
+        if (levelTable.TryGetValue(classLevel, out var entries))
         {
             foreach (var entry in entries)
             {
@@ -240,10 +284,12 @@ public class ClassDefinition
         if (isPsionicClass)
         {
             data.manifesterLevel++;
-            CombatLog.Add($"{data.name}: Manifester level increased to {data.manifesterLevel}");
+            if (!data.isPreview)
+                Debug.Log($"{data.name}: Manifester level increased to {data.manifesterLevel}");
         }
 
-        CombatLog.Add($"{data.name} leveled up to {newLevel} [{displayName}]");
+        if (!data.isPreview)
+            Debug.Log($"{data.name} leveled up to {data.level} [{displayName} {classLevel}]");
     }
 
     public int GetSaveBonus(SaveProgression progression, int level)
@@ -294,7 +340,7 @@ public class ClassDefinition
             this.regenAmount = regenAmount;
         }
 
-        // Returns the maximum resource pool for a given character level.
+        // Returns the maximum resource pool at a level in this class (M32: class level, not character level).
         // Override in subclasses or via virtual dispatch if needed.
         // Default: returns baseMax for all non-scaling resources.
         public virtual int GetMaxAtLevel(int level)

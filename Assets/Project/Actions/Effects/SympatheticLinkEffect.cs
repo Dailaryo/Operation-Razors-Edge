@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 //Empath Sympathetic Link: move one harmful condition from an ally within 60 ft. onto the target enemy.
-//Focus save (DC 10 + 1/2 level + Presence) negates entirely: nothing moves, the use is still spent.
+//Focus save (DC 10 + 1/2 Telepath level + Presence)
 //The condition moves as it is: remaining duration, stacked amounts, and any concentration holding it.
 //Until the selection UI exists, the default pick is the nearest ally, then the longest-lasting condition.
 public class SympatheticLinkEffect : IActionEffect
@@ -29,8 +29,8 @@ public class SympatheticLinkEffect : IActionEffect
             return;
         }
 
-        int level = caster.sourceCharacterData?.level ?? 0;
-        int dc = 10 + level / 2 + caster.GetModifier(StatType.Presence);
+        int level = caster.GetClassLevel(ClassIds.Telepath); //M32: Telepath level (DC and immunity source level)
+        int dc = caster.GetClassFeatureDC(ClassIds.Telepath, StatType.Presence);
         var descriptors = EffectDescriptor.MindAffecting | condition.descriptors;
 
         resolver.TryFireReaction(enemy, ReactionTrigger.TargetedByMindAffecting, caster);

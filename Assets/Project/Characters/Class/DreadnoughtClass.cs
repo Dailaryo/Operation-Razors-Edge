@@ -259,7 +259,7 @@ public static class DreadnoughtClass
     private class DreadnoughtResourceDefinition : ClassDefinition.ResourceDefinition
     {
         public DreadnoughtResourceDefinition() : base(
-            resourceId:   "dreadnought_ability_surge",
+            resourceId: ResourceIds.AbilitySurge,
             displayName:  "Ability Surge",
             regenMode:    RegenMode.FullOnCombatStart,
             baseMax:      1)

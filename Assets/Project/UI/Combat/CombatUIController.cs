@@ -193,9 +193,10 @@ public class CombatUIController : MonoBehaviour
                 AddDebugDrainPowerPointsButton(unit);
         }
 
-        //Abilities tab: a read-only first entry shows a shared class resource pool (Cybernetic Power)
-        if (currentTab == ActionBarTab.Abilities && ShowsResourcePool(unit, allActions))
-            AddResourceInfo(unit);
+        //Abilities tab: read-only first entries show each combat resource pool (Ability Surge, Cybernetic Power)
+        if (currentTab == ActionBarTab.Abilities)
+            foreach (var pool in GetCombatPools(unit))
+                AddResourceInfo(unit, pool);
 
         //PP and free 0-level uses already committed by this unit's planned powers this round (powers it can't afford grey out)
         int committedPP = 0, committedFreeUses = 0;
@@ -227,7 +228,7 @@ public class CombatUIController : MonoBehaviour
             //Limited uses per combat (Knockout Punch, path actions): show remaining/max
             int maxUses = action.GetUsesPerCombat(unit);
             string usesSuffix = maxUses > 0 ? $" {maxUses - unit.GetCombatUses(action)}/{maxUses}" : "";
-            ui.label.text = label + ResourceSuffix(unit, action, allActions) + usesSuffix;
+            ui.label.text = label + ResourceSuffix(unit, action) + usesSuffix;
 
             if (unit.IsActionAvailable(action))
             {
@@ -358,60 +359,59 @@ public class CombatUIController : MonoBehaviour
     }
 
     //Class resources spent in combat; Permanent pools (Helix Mutation Points) are spent at level-up and never shown here
-    static bool HasCombatResource(Unit unit)
+    static Unit.ResourceState GetCombatResource(Unit unit, string resourceId)
     {
-        return unit.resource != null &&
-            unit.resource.definition.regenMode != ClassDefinition.ResourceDefinition.RegenMode.Permanent;
-    }
-
-    //Number of this unit's actions that spend the class resource
-    static int ResourceActionCount(List<ActionDefinition> actions)
-    {
-        return actions.FindAll(a => a.resourceCost > 0).Count;
+        var pool = unit.GetResource(resourceId);
+        return pool != null && pool.definition.regenMode != ClassDefinition.ResourceDefinition.RegenMode.Permanent
+            ? pool : null;
     }
 
     //"Cybernetic Power" -> "CP"
-    static string ResourceAbbreviation(Unit unit)
+    static string ResourceAbbreviation(Unit.ResourceState pool)
     {
         string abbreviation = "";
-        foreach (string word in unit.resource.definition.displayName.Split(' '))
+        foreach (string word in pool.definition.displayName.Split(' '))
             if (word.Length > 0) abbreviation += char.ToUpper(word[0]);
         return abbreviation;
     }
 
-    //A shared pool (several actions spend it) gets a read-only entry; a single-action resource shows on its button
-    static bool ShowsResourcePool(Unit unit, List<ActionDefinition> actions)
+    //M32: every combat pool the unit has gets a read-only entry, whether one, several or none of its actions spend it.
+    //A pool with no uses yet (Ability Surge at Dreadnought 1, maximum 0) is left out
+    static List<Unit.ResourceState> GetCombatPools(Unit unit)
     {
-        return HasCombatResource(unit) && ResourceActionCount(actions) > 1;
+        var pools = new List<Unit.ResourceState>();
+        foreach (var pool in unit.resources.Values)
+            if (GetCombatResource(unit, pool.definition.resourceId) != null && pool.max > 0)
+                pools.Add(pool);
+        return pools;
     }
 
-    //Read-only entry at the start of the Abilities tab: current/max class resource, and how much this turn's plan spends
-    void AddResourceInfo(Unit unit)
+    //Read-only entry at the start of the Abilities tab: one pool's current/max, and how much this turn's plan spends from it
+    void AddResourceInfo(Unit unit, Unit.ResourceState pool)
     {
-        var res = unit.resource;
-
         int planned = 0;
         foreach (var act in combat.GetPlannedActions(unit))
-            planned += unit.GetEffectiveResourceCost(act.definition);
+            if (act.definition.resourceId == pool.definition.resourceId)
+                planned += unit.GetEffectiveResourceCost(act.definition);
 
         GameObject infoObj = Instantiate(actionButtonPrefab, actionButtonContainer);
         infoObj.GetComponent<Button>().interactable = false;
 
         ActionButtonUI ui = infoObj.GetComponent<ActionButtonUI>();
         string plannedText = planned > 0 ? $" ({planned} planned)" : "";
-        ui.label.text = $"{ResourceAbbreviation(unit)} {res.current}/{res.max}{plannedText}";
+        ui.label.text = $"{ResourceAbbreviation(pool)} {pool.current}/{pool.max}{plannedText}";
         ui.cooldownText.text = "";
     }
 
-    //Button suffix: "(2 CP)" for a shared pool, " 1/1" for a single-action resource (Ability Surge), else nothing
-    static string ResourceSuffix(Unit unit, ActionDefinition action, List<ActionDefinition> actions)
+    //Button suffix: the action's cost in its pool, e.g. "(1 CP)", "(1 AS)". Every combat pool has its own entry for current/max
+    static string ResourceSuffix(Unit unit, ActionDefinition action)
     {
-        if (!HasCombatResource(unit) || action.resourceCost <= 0) return "";
+        if (action.resourceCost <= 0) return "";
 
-        if (ResourceActionCount(actions) == 1)
-            return $" {unit.resource.current}/{unit.resource.max}";
+        var pool = GetCombatResource(unit, action.resourceId);
+        if (pool == null) return "";
 
-        return $" ({unit.GetEffectiveResourceCost(action)} {ResourceAbbreviation(unit)})";
+        return $" ({unit.GetEffectiveResourceCost(action)} {ResourceAbbreviation(pool)})";
     }
 
     bool HasActionsInTab(List<ActionDefinition> actions, ActionBarTab tab)

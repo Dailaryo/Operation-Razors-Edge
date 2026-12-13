@@ -549,13 +549,10 @@ public class CombatManager : MonoBehaviour, ICombatInputHandler
             unit.oaState = new OAState(1);
             unit.oaState.reactWhileHidden = unit.isEnemy;
 
-            // Reset FullOnCombatStart resources
-            if (unit.resource != null &&
-                unit.resource.definition.regenMode ==
-                ClassDefinition.ResourceDefinition.RegenMode.FullOnCombatStart)
-            {
-                unit.resource.current = unit.resource.max;
-            }
+            // Reset FullOnCombatStart resources (every pool: M32 multiclass characters can hold several)
+            foreach (var pool in unit.resources.Values)
+                if (pool.definition.regenMode == ClassDefinition.ResourceDefinition.RegenMode.FullOnCombatStart)
+                    pool.current = pool.max;
 
             // Reset once-per-combat cooldowns
             List<ActionDefinition> keys = new List<ActionDefinition>(unit.cooldowns.Keys);

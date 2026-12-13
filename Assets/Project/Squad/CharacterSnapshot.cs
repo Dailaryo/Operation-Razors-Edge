@@ -1,5 +1,6 @@
-using UnityEngine;
 using System.Collections.Generic;
+using UnityEngine;
+using static CharacterData;
 
 public class CharacterSnapshot
 {
@@ -8,6 +9,8 @@ public class CharacterSnapshot
     public int hpDamage;
     public int baseMaxHP;
     public List<int> hitDieRolls;
+    public List<CharacterData.FavoredClassBonus> favoredClassBonuses; //M32: the choice at each level, removed with the level
+    public List<string> classHistory; //M32: a rollback can remove a level, and the class it was taken in
     public int level;
     public int xp;
     public int xpToNextLevel;
@@ -43,6 +46,8 @@ public class CharacterSnapshot
         snap.hpDamage = data.hpDamage;
         snap.baseMaxHP = data.baseMaxHP;
         snap.hitDieRolls = new List<int>(data.hitDieRolls);
+        snap.favoredClassBonuses = new List<CharacterData.FavoredClassBonus>(data.favoredClassBonuses);
+        snap.classHistory = new List<string>(data.classHistory);
         snap.level = data.level;
         snap.xp = data.xp;
         snap.xpToNextLevel = data.xpToNextLevel;
@@ -97,6 +102,9 @@ public class CharacterSnapshot
         target.hpDamage = hpDamage;
         target.baseMaxHP = baseMaxHP;
         target.hitDieRolls = new List<int>(hitDieRolls);
+        target.classHistory = new List<string>(classHistory ?? new List<string>());
+        target.favoredClassBonuses = new List<CharacterData.FavoredClassBonus>(
+            favoredClassBonuses ?? new List<CharacterData.FavoredClassBonus>());
         target.level = level;
         target.xp = xp;
         target.xpToNextLevel = xpToNextLevel;

@@ -13,7 +13,6 @@ public static class AnyhaMcRae
 
         // Identity
         data.speciesId = SpeciesIds.Phytonian;
-        data.classId = ClassIds.Telepath;
         data.backgroundId = BackgroundIds.Psychic;
         data.isEnemy = false;
         data.level = 1;
@@ -37,7 +36,7 @@ public static class AnyhaMcRae
             SkillType.SenseMotive,
         };
 
-        CharacterBuilder.BuildToLevel(data, 1);
+        CharacterBuilder.BuildToLevel(data, 1, ClassIds.Telepath);
 
         return data;
     }

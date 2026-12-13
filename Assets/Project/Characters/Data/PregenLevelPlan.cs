@@ -14,6 +14,10 @@ public class PregenLevelPlan
     public StatType? asi = null;                               //ASI levels only
     public Dictionary<SkillType, int> skillRanks = new Dictionary<SkillType, int>();
 
+    //M32 (D6): favored class bonus for this level. HP for every pregen for now; skill rank defaults for Anyha, Meharel and
+    //Alexandra come with the route rework in the sourcebook passes (their routes would need to spend the extra rank)
+    public CharacterData.FavoredClassBonus favoredClassBonus = CharacterData.FavoredClassBonus.HitPoint;
+
     //Creates a route with an empty entry for every level from1 to maxLevel
     public static Dictionary<int, PregenLevelPlan> CreateRoute(int maxLevel = 20)
     {

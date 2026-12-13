@@ -39,8 +39,8 @@ public class PowersScreen : LevelUpScreen
         spawnedRows.Clear();
 
         var preview = session.Preview;
-        var classDef = ClassDatabase.Get(preview.classId);
-        if (classDef == null) return;
+        var psionicClasses = preview.GetPsionicClasses(); //M32: powers from every psionic class the character has
+        if (psionicClasses.Count == 0) return;
 
         var allowance = PowerProgression.GetAllowance(preview);
         var known = PowerProgression.GetKnownCounts(preview);
@@ -64,11 +64,18 @@ public class PowersScreen : LevelUpScreen
         for (int i = 0; i < byLevel.Length; i++)
             byLevel[i] = new List<PsionicPowerDefinition>();
 
-        foreach (var powerId in classDef.powerListIds)
+        //M32: every psionic class's list; a power on two lists is listed once
+        var listed = new HashSet<string>();
+        foreach (var classDef in psionicClasses)
         {
-            var power = PowerDatabase.Get(powerId);
-            if (power != null && power.powerLevel >= 0 && power.powerLevel < PowerProgression.PowerLevelCount)
-                byLevel[power.powerLevel].Add(power);
+            foreach (var powerId in classDef.powerListIds)
+            {
+                if (!listed.Add(powerId)) continue;
+
+                var power = PowerDatabase.Get(powerId);
+                if (power != null && power.powerLevel >= 0 && power.powerLevel < PowerProgression.PowerLevelCount)
+                    byLevel[power.powerLevel].Add(power);
+            }
         }
 
         for (int level = 0; level < PowerProgression.PowerLevelCount; level++)

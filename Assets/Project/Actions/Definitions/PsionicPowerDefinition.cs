@@ -111,13 +111,15 @@ public class PsionicPowerDefinition : ActionDefinition
         return 10 + powerLevel + keyMod;
     }
 
+    //M32: the key ability of the manifester's psionic class (the first one taken). DEFERRED (second psionic class):
+    //the class the power was learned from
     public StatType GetKeyAbility(Unit manifester)
     {
         if (manifester.sourceCharacterData != null)
         {
-            var classDef = ClassDatabase.Get(manifester.sourceCharacterData.classId);
-            if (classDef != null && classDef.isPsionicClass)
-                return classDef.psionicKeyAbility;
+            var psionicClasses = manifester.sourceCharacterData.GetPsionicClasses();
+            if (psionicClasses.Count > 0)
+                return psionicClasses[0].psionicKeyAbility;
         }
         return keyAbility; // fallback for classless manifesters (enemies)
     }

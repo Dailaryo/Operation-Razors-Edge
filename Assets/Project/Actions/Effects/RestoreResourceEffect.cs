@@ -1,11 +1,14 @@
 using UnityEngine;
 
-public class RestoreResourceEffect :IActionEffect
+public class RestoreResourceEffect : IActionEffect
 {
+    private string resourceId;
     private int amount;
 
-    public RestoreResourceEffect(int amount)
+    //M32: restores one named class resource pool (a character can hold several)
+    public RestoreResourceEffect(string resourceId, int amount)
     {
+        this.resourceId = resourceId;
         this.amount = amount;
     }
 
@@ -14,9 +17,11 @@ public class RestoreResourceEffect :IActionEffect
         //Planning simulations replay this effect on the real unit: restore, cooldown and log only when it resolves
         if (resolver.IsSimulation) return;
 
-        ctx.attacker.resource?.Restore(amount);
+        var pool = ctx.attacker.GetResource(resourceId);
+        pool?.Restore(amount);
         ctx.attacker.SetCooldown(ctx.definition, Unit.CombatCooldown);
 
-        CombatLog.Add($"{ctx.attacker.unitName} restores {amount} {ctx.attacker.resource?.definition.displayName}.");
+        if (pool != null)
+            CombatLog.Add($"{ctx.attacker.unitName} restores {amount} {pool.definition.displayName}.");
     }
 }

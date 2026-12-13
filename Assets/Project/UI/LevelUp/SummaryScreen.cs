@@ -30,12 +30,17 @@ public class SummaryScreen : LevelUpScreen
 
         var before = session.Character;
         var after = session.LeveledBase;
-        var classDef = ClassDatabase.Get(after.classId);
+        var classDef = LevelUpDraft.GetLevelClass(after); //M32: the class this level is taken in
+        int classLevel = classDef != null ? after.GetClassLevel(classDef.classId) : 0;
         var sb = new StringBuilder();
 
         //M31: a new character's Summary opens with the character being created
         if (session.CreationDraft != null && session.CreationDraft.pointBuy && session.CanChangeClass)
             AppendCreationReview(sb, session);
+
+        //M32 (3.10): the new class level alongside the character level
+        if (classDef != null)
+            sb.AppendLine($"<b>{classDef.displayName} {classLevel}</b> (character level {after.level})");
 
         //Hit points: max HP from built units (every source counts). The total includes this level's picks (an Endurance
         //increase raises HP for every level); the level's own gain is broken down from its roll
@@ -56,13 +61,21 @@ public class SummaryScreen : LevelUpScreen
         if (session.CanRerollHitDie())
             sb.AppendLine("   Natural 1: reroll it, or keep it.");
 
-        if (classDef != null)
+        //M32 (3.6): favored class bonus, chosen on the Class screen
+        if (after.IsFavoredClassLevel(after.level))
         {
-            sb.AppendLine($"Base attack bonus: {Signed(classDef.GetBAB(before.level))} -> {Signed(classDef.GetBAB(after.level))}");
-            sb.AppendLine($"Base saves: Resolve {SaveChange(classDef, classDef.resolveSave, before, after)}, " +
-                          $"Response {SaveChange(classDef, classDef.responseSave, before, after)}, " +
-                          $"Focus {SaveChange(classDef, classDef.focusSave, before, after)}");
+            var bonus = session.Draft.favoredClassBonus;
+            string favored = bonus == CharacterData.FavoredClassBonus.HitPoint ? "+1 HP"
+                           : bonus == CharacterData.FavoredClassBonus.SkillRank ? "+1 skill rank"
+                           : "not chosen";
+            sb.AppendLine($"Favored class bonus: {favored}");
         }
+
+        //M32 (D1): totals across every class
+        sb.AppendLine($"Base attack bonus: {Signed(GetTotalBab(before))} -> {Signed(GetTotalBab(after))}");
+        sb.AppendLine($"Base saves: Resolve {Signed(GetTotalSave(before, c => c.resolveSave))} -> {Signed(GetTotalSave(after, c => c.resolveSave))}, " +
+                      $"Response {Signed(GetTotalSave(before, c => c.responseSave))} -> {Signed(GetTotalSave(after, c => c.responseSave))}, " +
+                      $"Focus {Signed(GetTotalSave(before, c => c.focusSave))} -> {Signed(GetTotalSave(after, c => c.focusSave))}");
 
         //Class features unlocked by the class level table at this level
         var newFeatures = new List<string>();
@@ -77,11 +90,14 @@ public class SummaryScreen : LevelUpScreen
             ? "New class features: " + string.Join(", ", newFeatures)
             : "New class features: none at this level");
 
+        //M32 (3.5): this class's pool, at its class level
         if (classDef?.resource != null)
-            sb.AppendLine($"{classDef.resource.displayName} maximum: " +
-                          $"{classDef.resource.GetMaxAtLevel(before.level)} -> {classDef.resource.GetMaxAtLevel(after.level)}");
+        {
+            int poolBefore = classLevel > 1 ? classDef.resource.GetMaxAtLevel(classLevel - 1) : 0;
+            sb.AppendLine($"{classDef.resource.displayName} maximum: {poolBefore} -> {classDef.resource.GetMaxAtLevel(classLevel)}");
+        }
 
-        if (classDef != null && classDef.isPsionicClass)
+        if (after.HasPsionicClass)
         {
             sb.AppendLine($"Manifester level: {before.manifesterLevel} -> {after.manifesterLevel}");
             sb.AppendLine($"Power points: {ppBefore} -> {ppFinal}"); //with this level's picks (a key ability increase counts)
@@ -99,9 +115,9 @@ public class SummaryScreen : LevelUpScreen
         var preview = session.Preview;
         var species = SpeciesDatabase.Get(draft.speciesId);
         var background = BackgroundDatabase.Get(draft.backgroundId);
-        var classDef = ClassDatabase.Get(draft.classId);
+        var classDef = string.IsNullOrEmpty(session.ChosenClassId) ? null : ClassDatabase.Get(session.ChosenClassId);
 
-        sb.AppendLine($"<b>{draft.name}</b>: {species?.displayName ?? draft.speciesId} {classDef?.displayName ?? draft.classId}, " +
+        sb.AppendLine($"<b>{draft.name}</b>: {species?.displayName ?? draft.speciesId} {classDef?.displayName ?? session.ChosenClassId}, " +
                       $"{background?.displayName ?? draft.backgroundId} background");
 
         var scores = new List<string>();
@@ -135,10 +151,4 @@ public class SummaryScreen : LevelUpScreen
     static string SkillName(SkillType skill) =>
         SkillDatabase.Definitions.TryGetValue(skill.ToString(), out var def) ? def.displayName : skill.ToString();
 
-    static string SaveChange(ClassDefinition classDef, ClassDefinition.SaveProgression progression,
-        CharacterData before, CharacterData after)
-    {
-        return $"{Signed(classDef.GetSaveBonus(progression, before.level))} -> " +
-               $"{Signed(classDef.GetSaveBonus(progression, after.level))}";
-    }
 }

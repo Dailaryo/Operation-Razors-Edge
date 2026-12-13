@@ -13,7 +13,6 @@ public static class RogDarrel
 
         // Identity
         data.speciesId = SpeciesIds.Pentian;
-        data.classId = ClassIds.HelixWarrior;
         data.backgroundId = BackgroundIds.Gladiator;
         data.isEnemy = false;
         data.level = 1;
@@ -36,7 +35,7 @@ public static class RogDarrel
             SkillType.Intimidate,
         };
 
-        CharacterBuilder.BuildToLevel(data, 1);
+        CharacterBuilder.BuildToLevel(data, 1, ClassIds.HelixWarrior);
 
         return data;
     }

@@ -25,7 +25,7 @@ public class DreadnoughtMasterDefenderEffect : StatusEffect
 
         if (!fightingDefensively && !totalDefense && !bastionOverride) return new List<StatModifier>();
 
-        int classLevel = unit.sourceCharacterData.level;
+        int classLevel = unit.GetClassLevel(ClassIds.Dreadnought); //M32: 4 / 7 / 10 thresholds are Dreadnought levels
         if (classLevel < 4) return new List<StatModifier>();
 
         // Total defense: +2 / +4 / +6 at class levels 4 / 7 / 10. Fighting defensively: flat +2.

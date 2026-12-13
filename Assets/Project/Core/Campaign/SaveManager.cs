@@ -76,7 +76,6 @@ public static class SaveManager
         public string name;
         public string portraitId;
         public string speciesId;
-        public string classId;
         public string backgroundId;
         public string backgroundFeatChoice;
         public List<string> backgroundSkillChoices = new List<string>(); //SkillType names
@@ -93,7 +92,10 @@ public static class SaveManager
         public int hpDamage;
         public int baseMaxHP;
         public List<int> hitDieRolls = new List<int>();
-        public int pendingHitDieRoll;
+        public List<string> classHistory = new List<string>(); //M32: class taken at each level, in order
+        public List<int> favoredClassBonuses = new List<int>(); //M32: CharacterData.FavoredClassBonus per level, as ints
+        public List<string> pendingHitDieRollClassIds = new List<string>(); //M32 (D10): pending roll per class, as parallel
+        public List<int> pendingHitDieRollValues = new List<int>();         //lists (JsonUtility has no dictionaries)
         public int level;
         public int xp;
         public int xpToNextLevel;
@@ -194,6 +196,8 @@ public static class SaveManager
 
         public int hpDamage;
         public List<int> hitDieRolls = new List<int>();
+        public List<string> classHistory = new List<string>(); //M32: class taken at each level, in order
+        public List<int> favoredClassBonuses = new List<int>(); //M32: CharacterData.FavoredClassBonus per level, as ints
         public int baseMaxHP;
         public int level;
         public int xp;
@@ -279,7 +283,6 @@ public static class SaveManager
                 name = character.name,
                 portraitId = character.portraitId,
                 speciesId = character.speciesId,
-                classId = character.classId,
                 backgroundId = character.backgroundId,
                 backgroundFeatChoice = character.backgroundFeatChoice,
                 speciesBonusAttribute = character.speciesBonusAttribute.HasValue
@@ -292,7 +295,10 @@ public static class SaveManager
                 presence = character.presence,
                 hpDamage = character.hpDamage,
                 hitDieRolls = new List<int>(character.hitDieRolls),
-                pendingHitDieRoll = character.pendingHitDieRoll,
+                classHistory = new List<string>(character.classHistory),
+                favoredClassBonuses = FromFavoredBonuses(character.favoredClassBonuses),
+                pendingHitDieRollClassIds = new List<string>(character.pendingHitDieRolls.Keys),
+                pendingHitDieRollValues = new List<int>(character.pendingHitDieRolls.Values),
                 baseMaxHP = character.baseMaxHP,
                 level = character.level,
                 xp = character.xp,
@@ -521,13 +527,13 @@ public static class SaveManager
         return File.Exists(SavePath);
     }
 
-    //M31: a squad character rebuilt from its saved identity to level 0 (species, class skills and feats, background),
-    //the same way creation and respec build one. ApplyProgression then restores everything gained after that.
-    //Null when the identity is incomplete
+    //M31: a squad character rebuilt from its saved identity to level 0 (species and background; M32: no class at level 0),
+    //the same way creation and respec build one. ApplyProgression then restores everything gained after that (M32: the
+    //class history, favored class choices and pending hit die rolls included). Null when the identity is incomplete
     private static CharacterData BuildFromSave(CharacterSaveData save)
     {
         if (string.IsNullOrEmpty(save.characterId) || string.IsNullOrEmpty(save.speciesId) ||
-            string.IsNullOrEmpty(save.classId) || string.IsNullOrEmpty(save.backgroundId))
+            string.IsNullOrEmpty(save.backgroundId))
         {
             Debug.LogWarning($"[SaveManager] Saved character '{save.characterId}' ({save.name}) is missing identity data: skipped");
             return null;
@@ -537,7 +543,6 @@ public static class SaveManager
         {
             portraitId = string.IsNullOrEmpty(save.portraitId) ? save.characterId : save.portraitId,
             speciesId = save.speciesId,
-            classId = save.classId,
             backgroundId = save.backgroundId,
             backgroundFeatChoice = save.backgroundFeatChoice ?? "",
             power = save.power,
@@ -569,7 +574,12 @@ public static class SaveManager
         character.hpDamage = charSave.hpDamage;
         character.baseMaxHP = charSave.baseMaxHP;
         character.hitDieRolls = new List<int>(charSave.hitDieRolls ?? new List<int>());
-        character.pendingHitDieRoll = charSave.pendingHitDieRoll;
+        character.classHistory = new List<string>(charSave.classHistory ?? new List<string>());
+        character.favoredClassBonuses = ToFavoredBonuses(charSave.favoredClassBonuses);
+        character.pendingHitDieRolls = new Dictionary<string, int>();
+        if (charSave.pendingHitDieRollClassIds != null && charSave.pendingHitDieRollValues != null)
+            for (int i = 0; i < charSave.pendingHitDieRollClassIds.Count && i < charSave.pendingHitDieRollValues.Count; i++)
+                character.pendingHitDieRolls[charSave.pendingHitDieRollClassIds[i]] = charSave.pendingHitDieRollValues[i];
         character.level = charSave.level;
         character.xp = charSave.xp;
         character.xpToNextLevel = charSave.xpToNextLevel;
@@ -642,6 +652,23 @@ public static class SaveManager
         }
     }
 
+    //M32: favored class bonuses are saved as ints (JsonUtility-friendly)
+    private static List<int> FromFavoredBonuses(List<CharacterData.FavoredClassBonus> bonuses)
+    {
+        var result = new List<int>();
+        if (bonuses != null)
+            foreach (var bonus in bonuses) result.Add((int)bonus);
+        return result;
+    }
+
+    private static List<CharacterData.FavoredClassBonus> ToFavoredBonuses(List<int> saved)
+    {
+        var result = new List<CharacterData.FavoredClassBonus>();
+        if (saved != null)
+            foreach (int value in saved) result.Add((CharacterData.FavoredClassBonus)value);
+        return result;
+    }
+
     private static SnapshotSaveData ToSnapshotSaveData(string characterId, CharacterSnapshot snap)
     {
         var save = new SnapshotSaveData
@@ -650,6 +677,8 @@ public static class SaveManager
             hpDamage = snap.hpDamage,
             baseMaxHP = snap.baseMaxHP,
             hitDieRolls = new List<int>(snap.hitDieRolls),
+            classHistory = new List<string>(snap.classHistory),
+            favoredClassBonuses = FromFavoredBonuses(snap.favoredClassBonuses),
             level = snap.level,
             xp = snap.xp,
             xpToNextLevel = snap.xpToNextLevel,
@@ -717,6 +746,8 @@ public static class SaveManager
             hpDamage = save.hpDamage,
             baseMaxHP = save.baseMaxHP,
             hitDieRolls = new List<int>(save.hitDieRolls ?? new List<int>()),
+            classHistory = new List<string>(save.classHistory ?? new List<string>()),
+            favoredClassBonuses = ToFavoredBonuses(save.favoredClassBonuses),
             level = save.level,
             xp = save.xp,
             xpToNextLevel = save.xpToNextLevel,

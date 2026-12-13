@@ -38,7 +38,7 @@ public abstract class FeatListScreen : LevelUpScreen
         spawnedRows.Clear();
 
         var preview = session.Preview;
-        var classDef = ClassDatabase.Get(preview.classId);
+        var classDef = LevelUpDraft.GetLevelClass(preview); //M32: class bonus picks use the bonus list of the class taken this level
         int picksLeft = GetPicksLeft(preview);
 
         if (countersText != null)

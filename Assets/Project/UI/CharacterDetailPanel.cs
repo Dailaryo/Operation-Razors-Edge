@@ -87,7 +87,7 @@ public class CharacterDetailPanel : MonoBehaviour
 
         //G16: display names instead of raw ids
         if (classLevelText != null)
-            classLevelText.text = $"{ClassName(character.classId)} — Level {character.level}";
+            classLevelText.text = $"{character.GetClassSummary()} — Level {character.level}";
 
         if (speciesBackgroundText != null)
             speciesBackgroundText.text = $"{SpeciesName(character.speciesId)} / {BackgroundName(character.backgroundId)}";
@@ -184,14 +184,6 @@ public class CharacterDetailPanel : MonoBehaviour
         UIManager.Instance.PushOverlay(ScreenId.Inventory);
     }
 
-    //Display names for ids; each database Get throws on a null key, so guard first
-    static string ClassName(string id)
-    {
-        if (string.IsNullOrEmpty(id)) return "No class";
-        var def = ClassDatabase.Get(id);
-        return def != null ? def.displayName : id;
-    }
-
     static string SpeciesName(string id)
     {
         if (string.IsNullOrEmpty(id)) return "Unknown species";
@@ -236,7 +228,7 @@ public class CharacterDetailPanel : MonoBehaviour
         var fromChoices = ChoicePassiveIds(character);
         var classPassives = current.FindAll(id => !fromChoices.Contains(id));
         if (classPassives.Count > 0)
-            sections.Add($"{ClassName(character.classId)} features: {PassiveNames(classPassives)}");
+            sections.Add($"Class features: {PassiveNames(classPassives)}"); //M32: passives may come from several classes
 
         //Choice picks, one section per node (mutations, paths, Skill Mastery)
         sections.AddRange(ChoiceSelections(character, current));

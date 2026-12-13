@@ -65,11 +65,11 @@ public class SpeciesScreen : CreationScreen
     void Describe(SpeciesDefinition species)
     {
         if (species != null)
-            session.ShowDescription(species.displayName, BuildDescription(species, session.Draft.classId));
+            session.ShowDescription(species.displayName, BuildDescription(species));
     }
 
     //Also used by the creation Summary (Step 10)
-    public static string BuildDescription(SpeciesDefinition species, string classId)
+    public static string BuildDescription(SpeciesDefinition species)
     {
         var sb = new StringBuilder();
         sb.AppendLine(species.description);
@@ -92,7 +92,7 @@ public class SpeciesScreen : CreationScreen
             sb.AppendLine("Other modifiers: " + string.Join(", ", other));
 
         //Speed can come from the species's build hook (Radix), so read it from a throwaway character
-        var probe = new CharacterData("species_probe", "", 0) { speciesId = species.speciesId, classId = classId };
+        var probe = new CharacterData("species_probe", "", 0) { speciesId = species.speciesId };
         species.Apply(probe);
         sb.AppendLine($"Speed: {probe.moveSpeed}");
 

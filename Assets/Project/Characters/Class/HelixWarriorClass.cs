@@ -257,7 +257,7 @@ public static class HelixWarriorClass
     private class HelixWarriorResourceDefinition : ClassDefinition.ResourceDefinition
     {
         public HelixWarriorResourceDefinition() : base(
-            resourceId: "helix_warrior_mp",
+            resourceId: ResourceIds.MutationPoints,
             displayName: "Mutation Points",
             regenMode: RegenMode.Permanent,
             baseMax: 2)

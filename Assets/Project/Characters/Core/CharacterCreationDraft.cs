@@ -14,7 +14,7 @@ public class CharacterCreationDraft
     public string backgroundId;
     public string backgroundFeatChoice = "";
     public List<SkillType> backgroundSkillChoices = new List<SkillType>();
-    public string classId;
+    public string classId; //M32: the level-1 Class screen's default (and its last pick); the class is applied when level 1 is taken
 
     //Base scores before genotype modifiers (25-point buy, Step 9). A 10 costs nothing
     public int power = 10;
@@ -254,14 +254,13 @@ public class CharacterCreationDraft
         return data;
     }
 
-    //Writes the draft to a character and rebuilds it to level 0 (species, class skills and feats, background).
+    //Writes the draft to a character and rebuilds it to level 0 (species and background; M32: no class until level 1, D9).
     //Called again whenever a creation choice changes, so the same character object is kept throughout
     public void Apply(CharacterData data)
     {
         data.name = name;
         data.portraitId = portraitId;
         data.speciesId = speciesId;
-        data.classId = classId;
         data.backgroundId = backgroundId;
         data.backgroundFeatChoice = backgroundFeatChoice;
         data.backgroundSkillChoices = new List<SkillType>(backgroundSkillChoices);

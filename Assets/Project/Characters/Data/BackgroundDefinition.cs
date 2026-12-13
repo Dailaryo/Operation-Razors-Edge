@@ -56,24 +56,35 @@ public class BackgroundDefinition
                 data.unlockedFeatIds.Add(data.backgroundFeatChoice);
         }
 
-        // Apply chosen skills (up to bonusSkillChoices from bonusClassSkills)
+        // Apply chosen skills (up to bonusSkillChoices from bonusClassSkills). M32 (D13): every pick becomes a class skill
+        // here, at level 0 before any class; the +1 competence for a class that also lists it comes with that class's
+        // first level (ApplyClassOverlap)
         foreach (var skill in data.backgroundSkillChoices)
         {
             if (!bonusClassSkills.Contains(skill)) continue; // guard against invalid choices
 
-            if (data.classSkills.Contains(skill))
-            {
-                data.backgroundSkillBonuses.Add(new StatModifier(
-                    SkillResolver.GetSkillStatType(skill),
-                    1,
-                    1f,
-                    backgroundId + "_" + skill,
-                    StatModifier.BonusType.Competence));
-            }
-            else
-            {
+            if (!data.classSkills.Contains(skill))
                 data.classSkills.Add(skill);
-            }
+        }
+    }
+
+    //M32 (D13): run on the first level in each class (ClassDefinition.ApplyFirstLevel). A background skill pick that the
+    //class also lists gains +1 competence, once: a later class listing it again adds nothing
+    public void ApplyClassOverlap(CharacterData data, List<SkillType> classSkillList)
+    {
+        foreach (var skill in data.backgroundSkillChoices)
+        {
+            if (!bonusClassSkills.Contains(skill) || !classSkillList.Contains(skill)) continue;
+
+            string source = backgroundId + "_" + skill;
+            if (data.backgroundSkillBonuses.Exists(m => m.source == source)) continue;
+
+            data.backgroundSkillBonuses.Add(new StatModifier(
+                SkillResolver.GetSkillStatType(skill),
+                1,
+                1f,
+                source,
+                StatModifier.BonusType.Competence));
         }
     }
 }

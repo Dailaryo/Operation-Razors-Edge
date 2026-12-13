@@ -13,7 +13,6 @@ public static class AlexandraIvanova
 
         //Identity
         data.speciesId = SpeciesIds.Delphin;
-        data.classId = ClassIds.Technosavant;
         data.backgroundId = BackgroundIds.Academic;
         data.isEnemy = false;
 
@@ -39,7 +38,7 @@ public static class AlexandraIvanova
 
         // Class skills, level-1 unlocks, feats and skill ranks come from
         // CharacterBuilder + BuildRoute(), the same path respec uses.
-        CharacterBuilder.BuildToLevel(data, 1);
+        CharacterBuilder.BuildToLevel(data, 1, ClassIds.Technosavant);
 
         return data;
     }

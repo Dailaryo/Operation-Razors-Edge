@@ -5,35 +5,38 @@ public static class PowerProgression
 {
     public const int PowerLevelCount = 10; //0-level through 9th
 
-    //Powers known allowed per power level: Powers Discovered row + path bonus slots.
+    //Powers known allowed per power level (M32): each psionic class's Powers Discovered row at its own class level, plus
+    //the bonus slots in that class's level table up to its class level (path-gated by taken options).
     //Recalculated from data every time (nothing stored), so respec and path choices stay in sync.
     public static int[] GetAllowance(CharacterData data)
     {
         var allowance = new int[PowerLevelCount];
 
-        var classDef = ClassDatabase.Get(data.classId);
-        if (classDef == null || !classDef.isPsionicClass) return allowance;
-
-        if (classDef.powersDiscovered != null &&
-            classDef.powersDiscovered.TryGetValue(data.level, out int[] row))
+        foreach (var classDef in data.GetPsionicClasses())
         {
-            for (int i = 0; i < row.Length && i < PowerLevelCount; i++)
-                allowance[i] += row[i];
-        }
+            int classLevel = data.GetClassLevel(classDef.classId);
 
-        for (int lvl = 1; lvl <= data.level; lvl++)
-        {
-            if (!classDef.levelTable.TryGetValue(lvl, out var entries)) continue;
-
-            foreach (var entry in entries)
+            if (classDef.powersDiscovered != null &&
+                classDef.powersDiscovered.TryGetValue(classLevel, out int[] row))
             {
-                if (entry.prerequisiteOptionId != null &&
-                    !data.takenChoiceOptionIds.Contains(entry.prerequisiteOptionId))
-                    continue;
+                for (int i = 0; i < row.Length && i < PowerLevelCount; i++)
+                    allowance[i] += row[i];
+            }
 
-                foreach (int slotLevel in entry.bonusPowerSlots)
-                    if (slotLevel >= 0 && slotLevel < PowerLevelCount)
-                        allowance[slotLevel]++;
+            for (int lvl = 1; lvl <= classLevel; lvl++)
+            {
+                if (!classDef.levelTable.TryGetValue(lvl, out var entries)) continue;
+
+                foreach (var entry in entries)
+                {
+                    if (entry.prerequisiteOptionId != null &&
+                        !data.takenChoiceOptionIds.Contains(entry.prerequisiteOptionId))
+                        continue;
+
+                    foreach (int slotLevel in entry.bonusPowerSlots)
+                        if (slotLevel >= 0 && slotLevel < PowerLevelCount)
+                            allowance[slotLevel]++;
+                }
             }
         }
 
@@ -98,18 +101,29 @@ public static class PowerProgression
         return false;
     }
 
-    //Class-list powers of this level the character could learn now (each needs an open slot at its level)
+    //Powers of this level on any of the character's psionic class lists that it could learn now (each needs an open
+    //slot at its level). A power on two lists counts once
     public static int CountLearnable(CharacterData data, int powerLevel)
     {
-        var classDef = ClassDatabase.Get(data.classId);
-        if (classDef == null || !classDef.isPsionicClass) return 0;
+        var learnable = new HashSet<string>();
 
-        int count = 0;
-        foreach (var powerId in classDef.powerListIds)
-            if (PowerDatabase.Get(powerId)?.powerLevel == powerLevel && CanLearn(data, powerId, out _))
-                count++;
+        foreach (var classDef in data.GetPsionicClasses())
+            foreach (var powerId in classDef.powerListIds)
+                if (!learnable.Contains(powerId) &&
+                    PowerDatabase.Get(powerId)?.powerLevel == powerLevel && CanLearn(data, powerId, out _))
+                    learnable.Add(powerId);
 
-        return count;
+        return learnable.Count;
+    }
+
+    //On the power list of any psionic class the character has.
+    //DEFERRED (second psionic class): 3.5 keeps powers known per class; with one psionic class (Telepath) the shared
+    //lists and slots here are the same thing
+    public static bool IsOnPowerList(CharacterData data, string powerId)
+    {
+        foreach (var classDef in data.GetPsionicClasses())
+            if (classDef.powerListIds.Contains(powerId)) return true;
+        return false;
     }
 
     //Shared Validation: used by the pregen plan applier now and the level-up UI later
@@ -120,10 +134,9 @@ public static class PowerProgression
         var power = PowerDatabase.Get(powerId);
         if (power == null) { reason = "power not found"; return false; }
 
-        var classDef = ClassDatabase.Get(data.classId);
-        if (classDef == null || !classDef.powerListIds.Contains(powerId))
-        { reason = "not on class power list"; return false; }
-        
+        if (!IsOnPowerList(data, powerId))
+        { reason = "not on a psionic class power list"; return false; }
+
         if (data.knownPowerIds.Contains(powerId)) { reason = "already known"; return false; }
 
         //A known higher tier already grants this one

@@ -12,7 +12,7 @@ public class ActionDefinition
     public int maxRange;
     public int cooldown;
     public int resourceCost = 0;
-
+    public string resourceId; //M32: the class resource pool resourceCost is spent from (ResourceIds); null = none
     public bool requiresLoS;
     public bool provokesOA = false;
     public ReactionTrigger reactionTrigger = ReactionTrigger.None; //Reaction: planned normally, armed for the
@@ -74,7 +74,8 @@ public class ActionDefinition
         StatType scalingStat = StatType.Power,
         float scalingMultiplier = 1f,
         int resourceCost = 0,
-        bool requiresLoS = true
+        bool requiresLoS = true,
+        string resourceId = null
     )
     {
         this.actionID = actionID;
@@ -92,6 +93,7 @@ public class ActionDefinition
         this.scalingStat = scalingStat;
         this.scalingMultiplier = scalingMultiplier;
         this.resourceCost = resourceCost;
+        this.resourceId = resourceId;
         this.requiresLoS = requiresLoS;
     }
 

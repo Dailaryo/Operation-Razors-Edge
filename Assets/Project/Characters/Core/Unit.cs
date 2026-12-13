@@ -110,7 +110,7 @@ public class Unit
     public System.Action<Unit> OnDeath;
 
     public CharacterData sourceCharacterData;
-    public ResourceState resource;
+    public Dictionary<string, ResourceState> resources = new Dictionary<string, ResourceState>(); //M32: one per resource-defining class, by resourceId
     public PowerPointManager.PowerPointState powerPoints;
     public OAState oaState;
 
@@ -1001,6 +1001,8 @@ public class Unit
         }
     }
 
+    //M32: every class the character has, each at its own class level. Base attack and saves are each class's whole-number
+    //bonus added together (D1). Class actions, choice options and passives are read once for the whole character
     public void ApplyClass()
     {
         if (sourceCharacterData == null)
@@ -1009,60 +1011,47 @@ public class Unit
             return;
         }
 
-        var classDef = ClassDatabase.Get(sourceCharacterData.classId);
-        if (classDef == null) return;
+        var data = sourceCharacterData;
+        var classIds = data.GetClassesInOrder();
+        if (classIds.Count == 0) return;
 
-        //Inject level-aware action source
-        actionSources.Add(new ClassActionSource(classDef, sourceCharacterData));
+        //Class actions from every class's level table (ClassActionSource walks each at its own class level)
+        actionSources.Add(new ClassActionSource(data));
 
-        //Inject known psionic powers
-        if (classDef.isPsionicClass)
-            actionSources.Add(new PowerActionSource(sourceCharacterData));
+        bool anyPsionicClass = false;
 
-        //Initialize resource state from class definition
-        if (classDef.resource != null)
+        foreach (var classId in classIds)
         {
-            resource = new ResourceState(classDef.resource, sourceCharacterData.level);
+            var classDef = ClassDatabase.Get(classId);
+            if (classDef == null) continue;
+
+            int classLevel = data.GetClassLevel(classId);
+            if (classDef.isPsionicClass) anyPsionicClass = true;
+
+            //One pool per class that defines a resource, at that class's level (3.5)
+            if (classDef.resource != null)
+                resources[classDef.resource.resourceId] = new ResourceState(classDef.resource, classLevel);
+
+            //Base attack and saves at this class's level. Untyped bonuses stack, so the classes add together
+            effectSources.Add(new SimpleEffectSource(new List<StatusEffect>
+            {
+                new StatBonusEffect(StatType.BaseAttackBonus, classDef.GetBAB(classLevel),
+                    classId, StatModifier.BonusType.Untyped),
+                new StatBonusEffect(StatType.Fortitude, classDef.GetSaveBonus(classDef.resolveSave, classLevel),
+                    classId + "_resolve", StatModifier.BonusType.Untyped),
+                new StatBonusEffect(StatType.Evasion, classDef.GetSaveBonus(classDef.responseSave, classLevel),
+                    classId + "_response", StatModifier.BonusType.Untyped),
+                new StatBonusEffect(StatType.Willpower, classDef.GetSaveBonus(classDef.focusSave, classLevel),
+                    classId + "_focus", StatModifier.BonusType.Untyped),
+            }));
+
+            if (CharacterFactory.LogBuildDetails)
+                Debug.Log($"{unitName}: Applied class '{classDef.displayName}' at class level {classLevel}");
         }
 
-        //Apply BAB as a StatModifier
-        int bab = classDef.GetBAB(sourceCharacterData.level);
-        effectSources.Add(new SimpleEffectSource(new List<StatusEffect>
-        {
-            new StatBonusEffect(
-                StatType.BaseAttackBonus,
-                bab,
-                classDef.classId,
-                StatModifier.BonusType.Untyped)
-        }));
-
-        //Apply save bouns as StatModifiers
-        effectSources.Add(new SimpleEffectSource(new List<StatusEffect>
-        {
-            new StatBonusEffect(
-                StatType.Fortitude,
-                classDef.GetSaveBonus(classDef.resolveSave, sourceCharacterData.level),
-                classDef.classId + "_resolve",
-                StatModifier.BonusType.Untyped)
-        }));
-
-        effectSources.Add(new SimpleEffectSource(new List<StatusEffect>
-        {
-            new StatBonusEffect(
-                StatType.Evasion,
-                classDef.GetSaveBonus(classDef.responseSave, sourceCharacterData.level),
-                classDef.classId + "_response",
-                StatModifier.BonusType.Untyped)
-        }));
-
-        effectSources.Add(new SimpleEffectSource(new List<StatusEffect>
-        {
-            new StatBonusEffect(
-                StatType.Willpower,
-                classDef.GetSaveBonus(classDef.focusSave, sourceCharacterData.level),
-                classDef.classId + "_focus",
-                StatModifier.BonusType.Untyped)
-        }));
+        //Known psionic powers, once, if any class is psionic
+        if (anyPsionicClass)
+            actionSources.Add(new PowerActionSource(data));
 
         // Apply effects from taken choice options. Their passives were recorded on the character when the option
         // was taken (ChoiceOption.ApplyPassives); building a unit only reads them
@@ -1089,9 +1078,6 @@ public class Unit
             if (CharacterFactory.LogBuildDetails)
                 Debug.Log($"{unitName}: Applied passive '{passive.displayName}'");
         }
-
-        if (CharacterFactory.LogBuildDetails)
-            Debug.Log($"{unitName}: Applied class '{classDef.displayName}' at level {sourceCharacterData.level}");
     }
 
     //Class passives and choice options. Effects flagged instancedPassive get their own copy in activeEffects
@@ -1213,22 +1199,43 @@ public class Unit
         }
     }
 
-    public bool HasResource(int cost)
+    //M32: a class resource pool by ID (ResourceIds); null if the character has no class that defines it
+    public ResourceState GetResource(string resourceId)
     {
-        if (resource == null) return true;
-        return resource.CanAfford(cost);
+        if (string.IsNullOrEmpty(resourceId)) return null;
+        return resources.TryGetValue(resourceId, out var pool) ? pool : null;
     }
 
-    public void SpendResource(int cost)
+    //An action that names no pool has nothing to check. A named pool the unit doesn't have can't pay
+    public bool HasResource(string resourceId, int cost)
     {
-        if (resource == null) return;
-        resource.Spend(cost);
+        if (cost <= 0 || string.IsNullOrEmpty(resourceId)) return true;
+        var pool = GetResource(resourceId);
+        return pool != null && pool.CanAfford(cost);
     }
 
-    public void RegenResource()
+    public void SpendResource(string resourceId, int cost)
     {
-        if (resource == null) return;
-        resource.Regen();
+        GetResource(resourceId)?.Spend(cost);
+    }
+
+    //Per-turn regeneration for every pool (only PerTurn pools regenerate)
+    public void RegenResources()
+    {
+        foreach (var pool in resources.Values)
+            pool.Regen();
+    }
+
+    //M32: level in one class (0 for classless units). Class features scale with their own class's level (3.4)
+    public int GetClassLevel(string classId)
+    {
+        return sourceCharacterData != null ? sourceCharacterData.GetClassLevel(classId) : 0;
+    }
+
+    //M32: a class feature's save DC: 10 + half the level in the granting class + the ability modifier
+    public int GetClassFeatureDC(string classId, StatType ability)
+    {
+        return 10 + GetClassLevel(classId) / 2 + GetModifier(ability);
     }
 
     public void ApplyEquipment()

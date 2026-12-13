@@ -160,13 +160,9 @@ public static class SpeciesDatabase
                     PassiveIds.PhytonianConcealedPassage,
                 }
             ) {
-                //Psionic Affinity: +1 manifester level (penetration and the augmentation cap; NOT save DCs).
-                //onApply only — ClassDefinition.ApplyLevelUp increments ML, so this +1 persists through leveling.
-                onApply = data =>
-                {
-                    if (ClassDatabase.Get(data.classId)?.isPsionicClass == true)
-                        data.manifesterLevel += 1;
-                }
+                //Psionic Affinity (M32 D8): +1 manifester level on the first psionic class level (penetration and the
+                //augmentation cap; NOT save DCs)
+                manifesterLevelBonus = 1
             } },
         };
 

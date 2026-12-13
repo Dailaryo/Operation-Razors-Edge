@@ -440,7 +440,7 @@ public class SquadManager : MonoBehaviour
             foreach (var character in squad)
             {
                 while (character.CanLevelUp)
-                    character.ApplyBankedLevel(autoApplyRoute: true);
+                    character.ApplyBankedLevel(character.GetDefaultLevelUpClassId(), autoApplyRoute: true); //M32: the default class rule (a pregen on its route has a single class)
             }
         }
 

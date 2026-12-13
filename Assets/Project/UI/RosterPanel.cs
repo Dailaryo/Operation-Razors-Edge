@@ -59,21 +59,12 @@ public class RosterPanel : MonoBehaviour
 
     string BuildLabel(CharacterData character, bool isSelected)
     {
-        string text = $"{character.name}\nLevel {character.level} {GetClassDisplayName(character.classId)}";
+        string text = $"{character.name}\nLevel {character.level} {character.GetClassSummary()}";
 
         if (character.isIncapacitated)
             text += "\n<color=#E05050>Incapacitated</color>";
 
         return isSelected ? $"<b>{text}</b>" : text;
-    }
-
-    //ClassDatabase.Get throws on a null key, so guard before the lookup
-    static string GetClassDisplayName(string classId)
-    {
-        if (string.IsNullOrEmpty(classId)) return "No class";
-
-        var classDef = ClassDatabase.Get(classId);
-        return classDef != null ? classDef.displayName : classId;
     }
 
     //Entry button: select this character for the Hub (EquipmentPanel follows) and re-render the highlight

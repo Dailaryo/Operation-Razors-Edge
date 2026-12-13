@@ -50,7 +50,7 @@ public class MissionBriefController : MonoBehaviour
         {
             var lines = new System.Collections.Generic.List<string>();
             foreach (var character in SquadManager.Instance.GetSquad())
-                lines.Add($"{character.name} — {character.classId} Lvl {character.level}");
+                lines.Add($"{character.name} — {character.GetClassSummary()} Lvl {character.level}");
             squadCompositionText.text = string.Join("\n", lines);
         }
     }

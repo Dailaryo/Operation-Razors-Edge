@@ -1,36 +1,43 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+//M32: class actions for the whole character. Every class's level table is walked up to that class's own level; actions
+//from taken choice options and unlocked passives are added once (below), whatever class they came from
 public class ClassActionSource : IActionSource
 {
-    private ClassDefinition classDef;
     private CharacterData characterData;
 
-    public ClassActionSource(ClassDefinition classDef, CharacterData characterData) 
-    { 
-        this.classDef = classDef; 
-        this.characterData = characterData; 
+    public ClassActionSource(CharacterData characterData)
+    {
+        this.characterData = characterData;
     }
 
     public List<ActionDefinition> GetActions(Unit unit)
     {
         var result = new List<ActionDefinition>();
 
-        for (int lvl = 1; lvl <= characterData.level; lvl++)
+        foreach (var classId in characterData.GetClassesInOrder())
         {
-            if (!classDef.levelTable.TryGetValue(lvl, out var entries)) continue;
+            var classDef = ClassDatabase.Get(classId);
+            if (classDef == null) continue;
 
-            foreach (var entry in entries)
+            int classLevel = characterData.GetClassLevel(classId);
+            for (int lvl = 1; lvl <= classLevel; lvl++)
             {
-                // Skip path-gated entries for unchosen paths
-                if (entry.prerequisiteOptionId != null &&
-                    !characterData.takenChoiceOptionIds.Contains(entry.prerequisiteOptionId))
-                    continue;
+                if (!classDef.levelTable.TryGetValue(lvl, out var entries)) continue;
 
-                foreach (var id in entry.actionUnlockIds)
+                foreach (var entry in entries)
                 {
-                    var def = ActionDatabase.Get(id);
-                    if (def != null) result.Add(def);
+                    // Skip path-gated entries for unchosen paths
+                    if (entry.prerequisiteOptionId != null &&
+                        !characterData.takenChoiceOptionIds.Contains(entry.prerequisiteOptionId))
+                        continue;
+
+                    foreach (var id in entry.actionUnlockIds)
+                    {
+                        var def = ActionDatabase.Get(id);
+                        if (def != null) result.Add(def);
+                    }
                 }
             }
         }

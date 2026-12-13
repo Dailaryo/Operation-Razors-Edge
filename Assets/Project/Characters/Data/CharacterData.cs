@@ -5,7 +5,6 @@ public class CharacterData
 {
     public string characterId;
     public string name;
-    public string classId;
     public string backgroundId;
     public string speciesId;
     public string lootTableId;
@@ -41,9 +40,22 @@ public class CharacterData
     //M30 HP: each level's hit die result in level order (level 1 = the die maximum), so an Endurance change
     //recalculates HP from the original rolls
     public List<int> hitDieRolls = new List<int>();
-    //Rolled when a level-up session first opens for the next level and used when that level applies (0 = none),
-    //so cancelling and reopening can't re-roll it
-    public int pendingHitDieRoll = 0;
+    //M32 (D10): the next level's hit die roll for each class offered, made the first time the level-up session selects
+    //that class and used when the level applies, so switching classes, cancelling or reopening can't re-roll it.
+    //All are spent with the level
+    public Dictionary<string, int> pendingHitDieRolls = new Dictionary<string, int>();
+
+    //M32: the class taken at each character level, in order (index 0 = level 1). The only record of a character's classes:
+    //class levels, the starting (favored) class and display order are all derived from it. Empty at level 0
+    public List<string> classHistory = new List<string>();
+
+    //The class at character level 1 (the favored class); null at level 0
+    public string StartingClassId => classHistory.Count > 0 ? classHistory[0] : null;
+
+    //M32 (3.6): the favored class bonus taken at each character level, alongside classHistory (index 0 = level 1). None on
+    //levels outside the favored class. The +1 HP / +1 rank is already in baseMaxHP / skill ranks; this records the choice
+    public enum FavoredClassBonus { None, HitPoint, SkillRank }
+    public List<FavoredClassBonus> favoredClassBonuses = new List<FavoredClassBonus>();
 
     public int power;
     public int agility;
@@ -115,47 +127,54 @@ public class CharacterData
 
     //Spends one level's worth of banked XP and applies exactly one level. Called when the player
     //completes a level-up (one level at a time, so per-level rules always see the right level)
-    public void ApplyBankedLevel(bool autoApplyRoute)
+    public void ApplyBankedLevel(string levelClassId, bool autoApplyRoute)
     {
         if (!CanLevelUp) return;
 
         xp -= xpToNextLevel;
-        LevelUp(autoApplyRoute);
+        LevelUp(levelClassId, autoApplyRoute);
         xpToNextLevel = CharacterProgression.GetXPToNextLevel(level);
     }
 
     //M30 respec: re-takes one of the levels a respec removed, through the level-up screens. No XP is spent: the respec
     //keeps the character's XP and only rebuilds the choices (RespecManager)
-    public void ApplyRespecLevel()
+    public void ApplyRespecLevel(string levelClassId)
     {
         if (level >= CharacterProgression.MaxLevel) return;
 
-        LevelUp(autoApplyRoute: false);
+        LevelUp(levelClassId, autoApplyRoute: false);
         xpToNextLevel = CharacterProgression.GetXPToNextLevel(level);
     }
 
-    public void LevelUp(bool autoApplyRoute)
+    //M32: levelClassId is the class this level is taken in
+    public void LevelUp(string levelClassId, bool autoApplyRoute)
     {
         level++;
 
         if (CharacterProgression.IsFeatLevel(level))
         {
             featPointsAvailable++;
-            CombatLog.Add($"{name} earned a feat point (character level)! ({featPointsAvailable}available)");
+            if (!isPreview) Debug.Log($"{name} earned a feat point (character level)! ({featPointsAvailable} available)");
         }
 
         if (CharacterProgression.IsASILevel(level))
         {
-            CombatLog.Add($"{name} reached an Ability Score increase level ({level})!");
+            if (!isPreview) Debug.Log($"{name} reached an Ability Score increase level ({level})!");
         }
-
-        var classDef = ClassDatabase.Get(classId);
+        var classDef = string.IsNullOrEmpty(levelClassId) ? null : ClassDatabase.Get(levelClassId);
         if (classDef != null)
         {
-            //A pending roll (made when the level-up session opened) is used once; otherwise the class rolls
-            int? hitDieRoll = pendingHitDieRoll > 0 ? pendingHitDieRoll : (int?)null;
-            pendingHitDieRoll = 0;
-            classDef.ApplyLevelUp(this, level, hitDieRoll);
+            //M32: the level is recorded first, so the class level below counts it
+            classHistory.Add(levelClassId);
+            favoredClassBonuses.Add(FavoredClassBonus.None); //set by the level's draft (LevelUpDraft.ApplyFavoredClassBonus)
+            int classLevel = GetClassLevel(levelClassId);
+
+            //A pending roll for this class (made when the level-up session first selected it) is used once; otherwise the
+            //class rolls. Every class's pending roll is spent with the level (M32 D10)
+            int? hitDieRoll = pendingHitDieRolls.TryGetValue(levelClassId, out int pending) && pending > 0
+                ? pending : (int?)null;
+            pendingHitDieRolls.Clear();
+            classDef.ApplyLevelUp(this, classLevel, hitDieRoll); 
             if (!isPreview)
                 AudioEventBus.Fire(AudioEventIds.GameFlow.LevelUp);
             skillRanksAvailable += GetSkillRanksPerLevel(classDef);
@@ -188,6 +207,114 @@ public class CharacterData
         return equippedFeatIds.Contains(featId);
     }
 
+    //M32 class levels, all derived from classHistory
+
+    //Levels taken in a class (0 if none)
+    public int GetClassLevel(string id)
+    {
+        int count = 0;
+        foreach (var taken in classHistory)
+            if (taken == id) count++;
+        return count;
+    }
+
+    public bool HasClass(string id) => classHistory.Contains(id);
+
+    //Every class the character has, in the order first taken (display order: "Dreadnought 6 / Telepath 2")
+    public List<string> GetClassesInOrder()
+    {
+        var result = new List<string>();
+        foreach (var taken in classHistory)
+            if (!result.Contains(taken)) result.Add(taken);
+        return result;
+    }
+
+    //The class taken at a character level (1-based); null outside the history
+    public string GetClassAtLevel(int characterLevel)
+    {
+        return characterLevel >= 1 && characterLevel <= classHistory.Count ? classHistory[characterLevel - 1] : null;
+    }
+
+    //M32 (3.6): a level taken in the starting (favored) class gives a +1 HP or +1 skill rank
+    public bool IsFavoredClassLevel(int characterLevel)
+    {
+        string classAtLevel = GetClassAtLevel(characterLevel);
+        return classAtLevel != null && classAtLevel == StartingClassId;
+    }
+
+    //The favored class bonus chosen at a level (None if not a favored class level or not chosen yet)
+    public FavoredClassBonus GetFavoredClassBonus(int characterLevel)
+    {
+        int index = characterLevel - 1;
+        return index >= 0 && index < favoredClassBonuses.Count ? favoredClassBonuses[index] : FavoredClassBonus.None;
+    }
+
+    //Records a level's choices. Pads with None so the list always lines up with the levels (older saves may be short)
+    public void SetFavoredClassBonus(int characterLevel, FavoredClassBonus bonus)
+    {
+        int index = characterLevel - 1;
+        if (index < 0) return;
+        while (favoredClassBonuses.Count <= index)
+            favoredClassBonuses.Add(FavoredClassBonus.None);
+        favoredClassBonuses[index] = bonus;
+    }
+
+    //M32 (D12): the class a level-up selects by default: the most levels, ties to the class taken most recently. Null at
+    //level 0. Also the class a debug rebuild takes past the stored history (CharacterBuilder)
+    public string GetDefaultLevelUpClassId()
+    {
+        string best = null;
+        int bestLevel = 0;
+
+        //Newest to oldest with a strict >, so a tie keeps the class whose latest level is most recent
+        for (int i = classHistory.Count - 1; i >= 0; i--)
+        {
+            int classLevel = GetClassLevel(classHistory[i]);
+            if (classLevel > bestLevel)
+            {
+                best = classHistory[i];
+                bestLevel = classLevel;
+            }
+        }
+
+        return best;
+    }
+
+    //M32 (3.10): classes in the order first taken with their levels, e.g. "Dreadnought 6* / Telepath 2". The favored
+    //(starting) class is marked with (FC) once the character has a second class. "No class" at level 0
+    public string GetClassSummary()
+    {
+        var classes = GetClassesInOrder();
+        if (classes.Count == 0) return "No class";
+
+        var parts = new List<string>();
+        foreach (var id in classes)
+        {
+            string name = ClassDatabase.Get(id)?.displayName ?? id;
+            string mark = classes.Count > 1 && id == StartingClassId ? "(FC)" : "";
+            parts.Add($"{name} {GetClassLevel(id)}{mark}");
+        }
+
+        return string.Join(" / ", parts);
+    }
+
+    //M32: the psionic classes the character has, in the order first taken (power points, powers known, power list,
+    //key ability). Only one exists today (Telepath)
+    public List<ClassDefinition> GetPsionicClasses()
+    {
+        var result = new List<ClassDefinition>();
+        foreach (var id in GetClassesInOrder())
+        {
+            var classDef = ClassDatabase.Get(id);
+            if (classDef != null && classDef.isPsionicClass)
+                result.Add(classDef);
+        }
+
+        return result;
+    }
+
+    public bool HasPsionicClass => GetPsionicClasses().Count > 0;
+
     //M30 level-up preview: a deep copy the level-up session levels and applies its draft to, so the screens show
     //the result of earlier picks without touching this character. Event subscribers are not copied, and
     //isPreview suppresses side effects outside the character (sounds, squad inventory)
@@ -215,6 +342,9 @@ public class CharacterData
         copy.equippedItemIds = new Dictionary<EquipmentSlot, ItemInstance>(equippedItemIds);
         copy.abilityScoreIncreases = new Dictionary<StatType, int>(abilityScoreIncreases);
         copy.hitDieRolls = new List<int>(hitDieRolls);
+        copy.classHistory = new List<string>(classHistory);
+        copy.favoredClassBonuses = new List<FavoredClassBonus>(favoredClassBonuses);
+        copy.pendingHitDieRolls = new Dictionary<string, int>(pendingHitDieRolls); //the preview's level-up clears its own copy
 
         return copy;
     }
@@ -234,6 +364,20 @@ public class CharacterData
     {
         int cogMod = CharacterProgression.GetAbilityModifier(GetAttributeScore(StatType.Cognition));
         return Mathf.Max(1, classDef.skillRanksPerLevel + cogMod);
+    }
+
+    //M32: skill ranks every level taken so far gives at the current Cognition: each level's class ranks per level +
+    //Cognition modifier, minimum 1 per level. Retroactive ranks from a Cognition increase are the change in this total
+    public int GetSkillRanksFromLevels()
+    {
+        int total = 0;
+        foreach (var classId in classHistory)
+        {
+            var classDef = ClassDatabase.Get(classId);
+            if (classDef != null)
+                total += GetSkillRanksPerLevel(classDef);
+        }
+        return total;
     }
 
     public int GetCyberneticCapacity()
@@ -404,7 +548,9 @@ public class CharacterData
         classSkills.Clear();
         backgroundSkillBonuses.Clear();
         hitDieRolls.Clear();
-        pendingHitDieRoll = 0; //respec re-rolls
+        classHistory.Clear(); //M32: rebuilt level by level (BuildToLevel replays a copy; respec starts empty)
+        favoredClassBonuses.Clear();
+        pendingHitDieRolls.Clear(); //respec re-rolls
     }
 
     public void NotifyChanged()

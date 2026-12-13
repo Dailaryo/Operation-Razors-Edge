@@ -58,7 +58,7 @@ public static class CharacterFactory
         if (LogBuildDetails)
             Debug.Log($"[CharacterFactory] Built player unit: {unit.unitName} " +
                 $"| Species {data.speciesId} " +
-                $"| Class: {data.classId} " +
+                $"| Classes: {data.GetClassSummary()} " +
                 $"| Background: {data.backgroundId} " +
                 $"| Level: {data.level} " +
                 $"| Items: {data.equippedItemIds.Count}");

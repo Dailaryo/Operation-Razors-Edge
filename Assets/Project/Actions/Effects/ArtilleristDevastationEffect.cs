@@ -10,9 +10,8 @@ public class ArtilleristDevastationEffect : IActionEffect
 
         Vector2Int epicenter = resolver.GetPosition(ctx.finalTarget);
 
-        int level  = ctx.attacker.sourceCharacterData?.level ?? 1;
-        int powMod = ctx.attacker.GetModifier(StatType.Power);
-        int dc = 10 + (level / 2) + powMod;
+        int level = ctx.attacker.GetClassLevel(ClassIds.Dreadnought); //M32: Dreadnought level (DC and Shaken source level)
+        int dc = ctx.attacker.GetClassFeatureDC(ClassIds.Dreadnought, StatType.Power);
 
         CombatLog.Add($"{ctx.attacker.unitName} calls Devastation on {epicenter}!");
 

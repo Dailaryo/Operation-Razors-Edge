@@ -129,7 +129,9 @@ public class AbilityIncreaseScreen : LevelUpScreen
     static string DescribeDerived(LevelUpUIController session)
     {
         var leveled = session.LeveledBase;
-        var classDef = ClassDatabase.Get(leveled.classId);
+        //M32: the class taken at this level (ranks per level is shown for it)
+        string levelClassId = leveled.GetClassAtLevel(leveled.level);
+        var classDef = string.IsNullOrEmpty(levelClassId) ? null : ClassDatabase.Get(levelClassId);
         var unit = CreateUnit(leveled);
 
         var sb = new StringBuilder();

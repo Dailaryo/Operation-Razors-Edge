@@ -170,7 +170,7 @@ public static class PassiveDatabase
                 desc:    "Capstone: all Ironclad passives active at full value simultaneously. Cybernetic Power max +2.",
                 effect:  new SimpleEffectSource(new List<StatusEffect>
                 {
-                    new ApotheosisEffect("IronApotheosis")
+                    new ApotheosisEffect("IronApotheosis", ResourceIds.MutationPoints)
                 })
             )},
             { PassiveIds.SignalScramble1, new PassiveDefinition(
@@ -218,7 +218,7 @@ public static class PassiveDatabase
                 desc:    "Capstone: all Ghost Protocol passives active at full value simultaneously. Cybernetic Power max +2.",
                 effect:  new SimpleEffectSource(new List<StatusEffect>
                 {
-                    new ApotheosisEffect("GhostApotheosis")
+                    new ApotheosisEffect("GhostApotheosis", null) //Infiltrator has no class resource (no effect, as before)
                 })
             )},
             { PassiveIds.TacticalUplink1, new PassiveDefinition(
@@ -275,7 +275,7 @@ public static class PassiveDatabase
                 desc:    "Capstone: all Vanguard passives active at full value simultaneously. Cybernetic Power max +2.",
                 effect:  new SimpleEffectSource(new List<StatusEffect>
                 {
-                    new ApotheosisEffect("VanguardApotheosis")
+                    new ApotheosisEffect("VanguardApotheosis", ResourceIds.CyberneticPower)
                 })
             )},
             // --- Helix Warrior Core Mutations ---

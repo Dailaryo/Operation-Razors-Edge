@@ -45,23 +45,20 @@ public static class CharacterProgression
 
     //Applies a +1 ability score increase. Cognition and Endurance gains are retroactive:
     //if the modifier rises, the character gains the extra skill ranks / HP for every level already gained.
+    //M32: skill ranks are summed level by level over the class history (each class has its own ranks and minimum of 1)
     public static void ApplyAbilityScoreIncreases(CharacterData data, StatType attribute)
     {
-        var classDef = ClassDatabase.Get(data.classId);
-
-        int ranksBefore = classDef != null ? data.GetSkillRanksPerLevel(classDef) : 0;
+        int ranksBefore = data.GetSkillRanksFromLevels();
         int endModBefore = GetAbilityModifier(data.GetAttributeScore(StatType.Endurance));
 
         data.abilityScoreIncreases.TryGetValue(attribute, out int current);
         data.abilityScoreIncreases[attribute] = current + 1;
 
-        if (classDef == null) return;
-
-        int rankGain = (data.GetSkillRanksPerLevel(classDef) - ranksBefore) * data.level;
+        int rankGain = data.GetSkillRanksFromLevels() - ranksBefore;
         if (rankGain > 0)
         {
             data.skillRanksAvailable += rankGain;
-            CombatLog.Add($"{data.name}: {attribute} increase grants {rankGain} retroactive skill rank(s)");
+            Debug.Log($"{data.name}: {attribute} increase grants {rankGain} retroactive skill rank(s)");
         }
 
         //Endurance: recalculated from the stored hit die rolls (the minimum of 1 applies to each level)
@@ -70,7 +67,7 @@ public static class CharacterProgression
         if (hpGain > 0)
         {
             data.baseMaxHP += hpGain;
-            CombatLog.Add($"{data.name}: {attribute} increase grants {hpGain} retroactive HP");
+            Debug.Log($"{data.name}: {attribute} increase grants {hpGain} retroactive HP");
         }
     }
 }

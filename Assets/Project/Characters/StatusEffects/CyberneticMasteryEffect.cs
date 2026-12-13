@@ -11,14 +11,16 @@ public class CyberneticMasteryEffect : StatusEffect
     public override void OnApply(Unit unit)
     {
         base.OnApply(unit);
-        if (unit.resource != null)
-            unit.resource.max += 2;
+        var pool = unit.GetResource(ResourceIds.CyberneticPower);
+        if (pool != null)
+            pool.max += 2;
     }
 
     public override void OnExpire(Unit unit)
     {
-        if (unit.resource != null)
-            unit.resource.max = System.Math.Max(0, unit.resource.max - 2);
+        var pool = unit.GetResource(ResourceIds.CyberneticPower);
+        if (pool != null)
+            pool.max = System.Math.Max(0, pool.max - 2);
     }
 
     public override List<StatModifier> GetStatModifiers(Unit unit)

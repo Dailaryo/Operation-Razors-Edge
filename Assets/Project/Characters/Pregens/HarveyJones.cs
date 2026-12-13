@@ -13,7 +13,6 @@ public static class HarveyJones
 
         // Identity
         data.speciesId    = SpeciesIds.Radix;
-        data.classId      = ClassIds.FieldMedic;
         data.backgroundId = BackgroundIds.Doctor;
         data.isEnemy      = false;
         data.level        = 1;
@@ -36,7 +35,7 @@ public static class HarveyJones
             SkillType.Knowledge,
         };
 
-        CharacterBuilder.BuildToLevel(data, 1);
+        CharacterBuilder.BuildToLevel(data, 1, ClassIds.FieldMedic);
 
         return data;
     }

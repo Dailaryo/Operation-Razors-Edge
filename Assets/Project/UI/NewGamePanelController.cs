@@ -141,7 +141,7 @@ public class NewGamePanelController : MonoBehaviour
         {
             var character = startingSquad[i];
             string species = SpeciesDatabase.Get(character.speciesId)?.displayName ?? character.speciesId;
-            string className = ClassDatabase.Get(character.classId)?.displayName ?? character.classId;
+            string className = character.GetClassSummary();
 
             var row = Instantiate(slotRowTemplate, slotContainer);
             row.gameObject.SetActive(true);

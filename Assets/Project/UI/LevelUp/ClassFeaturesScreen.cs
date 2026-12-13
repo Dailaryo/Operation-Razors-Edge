@@ -24,7 +24,17 @@ public class ClassFeaturesScreen : LevelUpScreen
         spawnedRows.Clear();
 
         var preview = session.Preview;
-        var resource = ClassDatabase.Get(preview.classId)?.resource;
+        //TEMP (sourcebook class passes): the purchase pool's name, from the class with a Permanent resource (Helix)
+        ClassDefinition.ResourceDefinition resource = null;
+        foreach (var classId in preview.GetClassesInOrder())
+        {
+            var candidate = ClassDatabase.Get(classId)?.resource;
+            if (candidate != null && candidate.regenMode == ClassDefinition.ResourceDefinition.RegenMode.Permanent)
+            {
+                resource = candidate;
+                break;
+            }
+        }
         string pointsName = resource != null ? resource.displayName : "Points";
 
         int pool = LevelUpDraft.GetClassFeaturePool(preview);

@@ -267,7 +267,7 @@ public class CombatResolver
                 //Regen resource on first actionof this unit's turn
                 if (action.sequenceIndex == 0)
                 {
-                    action.source.RegenResource();
+                    action.source.RegenResources();
                 }
 
                 //Armed reactions resolve from their trigger (regen above still runs for the unit's first slot)
@@ -445,9 +445,10 @@ public class CombatResolver
         int effectiveCost = ctx.attacker.GetEffectiveResourceCost(ctx.definition);
         if (effectiveCost > 0)
         {
-            ctx.attacker.SpendResource(effectiveCost);
+            string resourceId = ctx.definition.resourceId;
+            ctx.attacker.SpendResource(resourceId, effectiveCost);
 
-            var resource = ctx.attacker.resource;
+            var resource = ctx.attacker.GetResource(resourceId);
             if (!isSimulation && resource != null)
                 CombatLog.Add($"{ctx.attacker.unitName} spends {effectiveCost} {resource.definition.displayName} " +
                               $"({resource.current}/{resource.max} remaining).");
@@ -484,12 +485,12 @@ public class CombatResolver
                 ctx.AddDamagePart($"{label} {action.extraDamageDice}d{sides}", roll);
             }
 
-            //Bloodlust (Helix Berserker): below half HP, +1 melee damage per 4 levels
+            //Bloodlust (Helix Berserker): below half HP, +1 melee damage per 4 Helix Warrior levels (M32)
             if (def.attackType == ActionDefinition.AttackType.Melee &&
                 ctx.attacker.HasPassive(PassiveIds.HelixBloodlust) &&
                 ctx.attacker.currentHP * 2 < ctx.attacker.GetMaxHP())
             {
-                int bloodlust = Mathf.Max(1, (ctx.attacker.sourceCharacterData?.level ?? 4) / 4);
+                int bloodlust = Mathf.Max(1, ctx.attacker.GetClassLevel(ClassIds.HelixWarrior) / 4);
                 ctx.modifiedDamage += bloodlust;
                 ctx.AddDamagePart("Bloodlust", bloodlust);
             }
@@ -1279,14 +1280,14 @@ public class CombatResolver
             var weapon = weaponInstance != null ? ItemDatabase.Get(weaponInstance.definitionId) : null;
             if (weapon != null)
             {
-                var classDef = ClassDatabase.Get(ctx.attacker.sourceCharacterData.classId);
-                if (classDef != null)
+                //M32 (D4): proficient if any of the character's classes lists the weapon. Classless units aren't checked,
+                //as before. TEMP: moves onto the proficiency feats in M34
+                var classIds = ctx.attacker.sourceCharacterData.GetClassesInOrder();
+                if (classIds.Count > 0 &&
+                    !classIds.Exists(id => ClassDatabase.Get(id)?.IsProficientWith(weapon.weaponTag) == true))
                 {
-                    if (!classDef.IsProficientWith(weapon.weaponTag))
-                    {
-                        accuracy -= 4;
-                        CombatLog.Add($"{ctx.attacker.unitName} is not proficient with {weapon.displayName} (-4 accuracy)");
-                    }
+                    accuracy -= 4;
+                    CombatLog.Add($"{ctx.attacker.unitName} is not proficient with {weapon.displayName} (-4 accuracy)");
                 }
             }
         }

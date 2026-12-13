@@ -6,7 +6,7 @@ public class CharacterSheetData
     //Identity
     public string characterName;
     public string speciesId;
-    public string classId;
+    public string classSummary; //M32: "Dreadnought 6* / Telepath 2"
     public string backgroundId;
     public int level;
     public int xp;
@@ -32,9 +32,7 @@ public class CharacterSheetData
         = new Dictionary<SkillType, (int, int, int, int, bool)>();
 
     //Resources
-    public string resourceName;
-    public int resourceCurrent;
-    public int resourceMax;
+    public List<(string name, int current, int max)> resources = new List<(string name, int current, int max)>();
 
     //Feats
     public List<string> featIds = new List<string>();
@@ -73,7 +71,7 @@ public class CharacterSheetData
         // Identity
         characterName = data.name;
         speciesId = data.speciesId;
-        classId = data.classId;
+        classSummary = data.GetClassSummary();
         backgroundId = data.backgroundId;
         level = data.level;
         xp = data.xp;
@@ -131,13 +129,9 @@ public class CharacterSheetData
             }
         }
 
-        // Resource
-        if (unit.resource != null)
-        {
-            resourceName = unit.resource.definition.displayName;
-            resourceCurrent = unit.resource.current;
-            resourceMax = unit.resource.max;
-        }
+        // Resources (M32: one per resource-defining class)
+        foreach (var pool in unit.resources.Values)
+            resources.Add((pool.definition.displayName, pool.current, pool.max));
 
         // Feats
         featIds = new List<string>(data.equippedFeatIds);

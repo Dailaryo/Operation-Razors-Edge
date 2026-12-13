@@ -13,7 +13,6 @@ public static class GrokBaird
 
         // Identity
         data.speciesId    = SpeciesIds.Osteo;
-        data.classId      = ClassIds.Dreadnought;
         data.backgroundId = BackgroundIds.Military;
         data.isEnemy      = false;
         data.level        = 1;
@@ -37,7 +36,7 @@ public static class GrokBaird
             SkillType.Survival,
         };
 
-        CharacterBuilder.BuildToLevel(data, 1);
+        CharacterBuilder.BuildToLevel(data, 1, ClassIds.Dreadnought);
 
         return data;
     }

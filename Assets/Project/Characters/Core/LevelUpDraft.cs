@@ -1,10 +1,11 @@
-using UnityEngine;
 using System.Collections.Generic;
+using UnityEngine;
 
 //M30: one level's choices, held apart from the character until they are applied. Built by the level-up screens
 //(the player's picks) and by the pregen route (FromPlan: the bypass now, the screens' defaults later).
 //ApplyTo is the single place a level's choices are validated and written.
-//Apply order: ability increase, skill ranks, class features, choices, feats, powers
+//Apply order: favored class bonus, ability increase, skill ranks, class features, choices, feats, powers
+//  - favored class bonus first: a +1 skill rank is spent with this level's ranks
 //  - ability increase first: a Cognition increase adds retroactive skill ranks, and attribute prerequisites see it
 //  - class features before choices: a Helix upgrade pick can need this level's purchase
 //  - choices before feats: a path chosen this level adds its feats to the class bonus list
@@ -21,6 +22,7 @@ public class LevelUpDraft
     public List<string> classFeatureIds = new List<string>(); //Class features purchased with class resources; currently only Helix Warrior mutations
     public List<string> choiceOptionIds = new List<string>();
     public List<string> powerIds = new List<string>(); //applied in passes, so a pick that needs a slot freed by a tier upgrade can come first
+    public CharacterData.FavoredClassBonus favoredClassBonus = CharacterData.FavoredClassBonus.None; //M32: favored class levels only
 
     //Class bonus picks lost by the last ApplyTo because no eligible bonus-list feat was left (0 = none)
     public int ForfeitedBonusPicks { get; private set; }
@@ -39,10 +41,12 @@ public class LevelUpDraft
             skillRanks = new Dictionary<SkillType, int>(step.skillRanks),
             classFeatureIds = new List<string>(step.mutations), //TEMP: mutations are only class features purchased at level up until sourcebook class passes
             choiceOptionIds = new List<string>(step.choiceOptions),
-            powerIds = new List<string>(step.powers)
+            powerIds = new List<string>(step.powers),
+            //Only a favored class level takes the route's choice (routes are single class, so every level is one)
+            favoredClassBonus = data.IsFavoredClassLevel(data.level) ? step.favoredClassBonus : CharacterData.FavoredClassBonus.None
         };
 
-        var classDef = ClassDatabase.Get(data.classId);
+        var classDef = GetLevelClass(data);
         int bonusLeft = data.bonusFeatPointsAvailable;
 
         foreach (var featId in step.feats)
@@ -72,6 +76,7 @@ public class LevelUpDraft
         ForfeitedBonusPicks = 0;
         ForfeitedPowerSlots = 0;
 
+        ApplyFavoredClassBonus(data, problems);
         ApplyAbilityIncrease(data, problems);
         ApplySkillRanks(data, problems);
         ApplyClassFeatures(data, problems);
@@ -84,6 +89,34 @@ public class LevelUpDraft
         return problems.Count == before;
     }
 
+    //M32: the class this level was taken in (the draft always applies to a character that has just gained the level).
+    //Class bonus feat picks are limited to its bonus list (3.3)
+    public static ClassDefinition GetLevelClass(CharacterData data)
+    {
+        string classId = data.GetClassAtLevel(data.level);
+        return string.IsNullOrEmpty(classId) ? null : ClassDatabase.Get(classId);
+    }
+
+    //M32 (3.6): +1 HP or +1 skill rank on a level taken in the favored (starting) class. Applied first, so the rank is
+    //available to the skill ranks applied next (and to the Skill Ranks screen's preview)
+    void ApplyFavoredClassBonus(CharacterData data, List<string> problems)
+    {
+        if (favoredClassBonus == CharacterData.FavoredClassBonus.None) return;
+
+        if (!data.IsFavoredClassLevel(data.level))
+        {
+            problems.Add("favored class bonus chosen on a level not taken in the favored class");
+            return;
+        }
+
+        data.SetFavoredClassBonus(data.level, favoredClassBonus);
+
+        if (favoredClassBonus == CharacterData.FavoredClassBonus.HitPoint)
+            data.baseMaxHP += 1;
+        else
+            data.skillRanksAvailable += 1;
+    }
+
     //What the level still leaves open after ApplyTo (empty = the level is complete). The level-up Confirm
     //requires an empty list; the route bypass warns with it
     public List<string> GetUnresolved(CharacterData data)
@@ -93,6 +126,8 @@ public class LevelUpDraft
         if (data.featPointsAvailable > 0) unresolved.Add($"{data.featPointsAvailable} feat pick(s)");
         if (data.bonusFeatPointsAvailable > 0) unresolved.Add($"{data.bonusFeatPointsAvailable} class bonus feat pick(s)");
         if (data.skillRanksAvailable > 0) unresolved.Add($"{data.skillRanksAvailable} skill rank(s)");
+        if (data.IsFavoredClassLevel(data.level) && favoredClassBonus == CharacterData.FavoredClassBonus.None)
+            unresolved.Add("favored class bonus");
         int choicesLeft = CountResolvableChoices(data);
         if (choicesLeft > 0) unresolved.Add($"{choicesLeft} class choice(s)");
         if (CharacterProgression.IsASILevel(data.level) && !abilityIncrease.HasValue) unresolved.Add("ability score increase");
@@ -112,7 +147,8 @@ public class LevelUpDraft
         foreach (var kvp in skillRanks)
             if (!other.skillRanks.TryGetValue(kvp.Key, out int ranks) || ranks != kvp.Value) return false;
 
-        return SameItems(AllFeats(), other.AllFeats()) &&
+        return favoredClassBonus == other.favoredClassBonus &&
+               SameItems(AllFeats(), other.AllFeats()) &&
                SameItems(classFeatureIds, other.classFeatureIds) &&
                SameItems(choiceOptionIds, other.choiceOptionIds) &&
                SameItems(powerIds, other.powerIds);
@@ -178,7 +214,7 @@ public class LevelUpDraft
     //one already owned another way (Simple Weapons Proficiency, which every class gives) simply never applies
     void ApplyFeats(CharacterData data, List<string> problems)
     {
-        var classDef = ClassDatabase.Get(data.classId);
+        var classDef = GetLevelClass(data); //M32: bonus picks are limited to the class taken this level
 
         var pending = new List<(string featId, bool bonus, bool auto)>();
         foreach (var id in data.unlockedFeatIds) pending.Add((id, false, true));
@@ -220,14 +256,15 @@ public class LevelUpDraft
 
         ForfeitedBonusPicks = data.bonusFeatPointsAvailable;
         data.bonusFeatPointsAvailable = 0;
-        CombatLog.Add($"{data.name}: no class bonus feat can be taken, so {ForfeitedBonusPicks} class bonus feat pick(s) are lost.");
+        if (!data.isPreview)
+            Debug.Log($"{data.name}: no class bonus feat can be taken, so {ForfeitedBonusPicks} class bonus feat pick(s) are lost.");
     }
 
     //Any feat on the class bonus list for the path that this character could take with a bonus pick.
     //Granted feats are taken free, so they don't count
     public static bool HasSelectableBonusFeat(CharacterData data)
     {
-        var classDef = ClassDatabase.Get(data.classId);
+        var classDef = GetLevelClass(data);
         if (classDef == null) return false;
 
         foreach (var feat in FeatDatabase.Definitions.Values)
@@ -290,15 +327,18 @@ public class LevelUpDraft
         return true;
     }
 
-    //TEMP (sourcebook class passes): purchase schemes are Helix Warrior mutations only: a Permanent-regen class
-    //resource whose pool is the resource maximum at the character's level (0 = no purchase scheme)
+    //TEMP (sourcebook class passes): purchase schemes are Helix Warrior mutations only: a Permanent-regen class resource
+    //whose pool is the resource maximum at that class's level (M32: Helix Warrior level, 3.5). 0 = no purchase scheme
     public static int GetClassFeaturePool(CharacterData data)
     {
-        var resource = ClassDatabase.Get(data.classId)?.resource;
-        if (resource == null || resource.regenMode != ClassDefinition.ResourceDefinition.RegenMode.Permanent)
-            return 0;
-
-        return resource.GetMaxAtLevel(data.level);
+        int pool = 0;
+        foreach (var classId in data.GetClassesInOrder())
+        {
+            var resource = ClassDatabase.Get(classId)?.resource;
+            if (resource != null && resource.regenMode == ClassDefinition.ResourceDefinition.RegenMode.Permanent)
+                pool += resource.GetMaxAtLevel(data.GetClassLevel(classId));
+        }
+        return pool;
     }
 
     //Owned outright, or replaced by an upgrade tier (an upgrade choice removes the base passive, e.g. Rapid Healing
@@ -427,8 +467,8 @@ public class LevelUpDraft
             ForfeitedPowerSlots += lost;
         }
 
-        if (ForfeitedPowerSlots > 0)
-            CombatLog.Add($"{data.name}: no power is left to learn for {ForfeitedPowerSlots} open power slot(s), so they are lost.");
+        if (ForfeitedPowerSlots > 0 && !data.isPreview)
+            Debug.Log($"{data.name}: no power is left to learn for {ForfeitedPowerSlots} open power slot(s), so they are lost.");
     }
 
     //Player-facing names for problem messages (raw IDs only when the definition is missing)

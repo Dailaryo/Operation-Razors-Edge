@@ -54,17 +54,20 @@ public static class ClassItemGrants
         return null;
     }
 
-    //True while the character's class still grants this item at their level (path gates respected)
+    //True while the class that granted the item still grants it at the character's level in that class (M32: the item's
+    //grantedByClassId, at its class level; path gates respected)
     public static bool StillGranted(CharacterData data, ItemInstance instance)
     {
-        if (data.classId != instance.grantedByClassId) return false;
+        if (string.IsNullOrEmpty(instance.grantedByClassId)) return false;
 
-        var classDef = ClassDatabase.Get(data.classId);
+        var classDef = ClassDatabase.Get(instance.grantedByClassId);
         if (classDef == null) return false;
+
+        int classLevel = data.GetClassLevel(classDef.classId);
 
         foreach (var kvp in classDef.levelTable)
         {
-            if (kvp.Key > data.level) continue;
+            if (kvp.Key > classLevel) continue;
 
             foreach (var entry in kvp.Value)
             {

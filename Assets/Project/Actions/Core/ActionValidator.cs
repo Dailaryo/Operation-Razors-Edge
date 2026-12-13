@@ -30,18 +30,20 @@ public static class ActionValidator
         if (effectiveCost > 0)
         {
             //Class resources (Cybernetic Power, Ability Surge) are spent at resolution: count what this unit's
-            //earlier planned actions already commit, the same way power points are checked below
+            //earlier planned actions already commit from the same pool, the same way power points are checked below
+            string resourceId = action.definition.resourceId;
             int committedResource = 0;
             if (action.manager != null)
             {
                 foreach (var prior in action.manager.GetPlannedActions(action.source))
                 {
                     if (prior == action) break;
+                    if (prior.definition.resourceId != resourceId) continue;
                     committedResource += action.source.GetEffectiveResourceCost(prior.definition);
                 }
             }
 
-            if (!action.source.HasResource(committedResource + effectiveCost)) return false;
+            if (!action.source.HasResource(resourceId, committedResource + effectiveCost)) return false;
         }
 
         // Power point validation for psionic powers

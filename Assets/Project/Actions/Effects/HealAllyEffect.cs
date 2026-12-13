@@ -63,7 +63,7 @@ public class HealAllyEffect : IActionEffect
 
                 // Expert Healer flat bonus — check if attacker has the passive
                 int expertBonus = 0;
-                int classLevel  = ctx.attacker.sourceCharacterData?.level ?? 1;
+                int classLevel = ctx.attacker.GetClassLevel(ClassIds.FieldMedic); //M32: Expert Healer bonus
 
                 bool hasExpertHealer = ctx.attacker.effectSources
                     .Any(s => s.GetEffects(ctx.attacker)
