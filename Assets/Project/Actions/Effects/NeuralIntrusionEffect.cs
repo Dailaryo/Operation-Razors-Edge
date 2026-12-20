@@ -18,6 +18,7 @@ public class NeuralIntrusionEffect : IActionEffect
             defender = ctx.finalTarget,
             defenderTotalOverride = defenderFocusSave.total,
             defenderNaturalRoll = defenderFocusSave.natural,
+            defenderParts = defenderFocusSave.parts, //M33: the save's parts for the log record
             callerContext = SkillCheckContext.CallerContext.Combat,
             showPreview = false,
             onResult = result =>

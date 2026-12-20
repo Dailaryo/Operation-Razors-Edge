@@ -241,6 +241,14 @@ public static class InfiltratorClass
             FeatIds.Run, FeatIds.Stealthy,
         };
 
+        def.apotheosisIds = new Dictionary<string, string>
+        {
+            { ChoiceNodeIds.InfiltratorGhost, PassiveIds.InfiltratorGhostApotheosis },
+            { ChoiceNodeIds.InfiltratorOperative, PassiveIds.InfiltratorOperativeApotheosis },
+            { ChoiceNodeIds.InfiltratorPhantom, PassiveIds.InfiltratorPhantomApotheosis },
+        };
+        def.rulesText = "Stealth and skill specialist who strikes from concealment. d8 hit die, ½ base attack bonus, good Response saves. Level-10 path: Ghost, Operative or Phantom."; //M33 placeholder (step 19)
+
         return def;
     }
 }

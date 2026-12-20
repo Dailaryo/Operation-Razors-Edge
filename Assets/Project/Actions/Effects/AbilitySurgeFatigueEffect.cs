@@ -9,10 +9,10 @@ public class AbilitySurgeFatigueEffect : StatusEffect
     {
         return new List<StatModifier>
         {
-            new StatModifier(StatType.BaseAttackBonus, -2, 1f, "ability_surge_fatigue", StatModifier.BonusType.Untyped),
-            new StatModifier(StatType.Fortitude,       -2, 1f, "ability_surge_fatigue", StatModifier.BonusType.Untyped),
-            new StatModifier(StatType.Evasion,         -2, 1f, "ability_surge_fatigue", StatModifier.BonusType.Untyped),
-            new StatModifier(StatType.Willpower,       -2, 1f, "ability_surge_fatigue", StatModifier.BonusType.Untyped),
+            new StatModifier(StatType.BaseAttackBonus, -2, 1f, StatusEffectIds.Fatigued, StatModifier.BonusType.Untyped),
+            new StatModifier(StatType.Resolve,       -2, 1f, StatusEffectIds.Fatigued, StatModifier.BonusType.Untyped),
+            new StatModifier(StatType.Response,         -2, 1f, StatusEffectIds.Fatigued, StatModifier.BonusType.Untyped),
+            new StatModifier(StatType.Focus,       -2, 1f, StatusEffectIds.Fatigued, StatModifier.BonusType.Untyped),
         };
     }
 }

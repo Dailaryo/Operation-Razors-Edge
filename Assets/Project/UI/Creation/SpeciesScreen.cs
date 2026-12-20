@@ -49,6 +49,7 @@ public class SpeciesScreen : CreationScreen
             var captured = species;
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(() => Select(captured));
+            TooltipTrigger.Attach(button, "def:" + captured.speciesId); //M33
         }
     }
 
@@ -65,15 +66,14 @@ public class SpeciesScreen : CreationScreen
     void Describe(SpeciesDefinition species)
     {
         if (species != null)
-            session.ShowDescription(species.displayName, BuildDescription(species));
+            session.ShowDescription(species.displayName, BuildDescription(species), species.speciesId); //M33: ID so the pane shows its flavor
     }
 
     //Also used by the creation Summary (Step 10)
     public static string BuildDescription(SpeciesDefinition species)
     {
         var sb = new StringBuilder();
-        sb.AppendLine(species.description);
-        sb.AppendLine();
+        //M33: the species rules text is a short summary for tooltips; this pane builds the full mechanics below (step 19)
 
         var attributes = new List<string>();
         var other = new List<string>();
@@ -103,7 +103,7 @@ public class SpeciesScreen : CreationScreen
             foreach (var id in species.passiveIds)
             {
                 var passive = PassiveDatabase.Get(id);
-                string desc = string.IsNullOrWhiteSpace(passive?.description) ? "Description pending" : passive.description;
+                string desc = string.IsNullOrWhiteSpace(passive?.rulesText) ? "Description pending" : passive.rulesText;
                 sb.AppendLine($"    {passive?.displayName ?? id}: {desc}");
             }
         }

@@ -12,7 +12,7 @@ public class GhostStepEffect : StatusEffect
     {
         return new List<StatModifier>
         {
-            new StatModifier(StatType.SkillStealth, 2, 1f, "GhostStep",
+            new StatModifier(StatType.SkillStealth, 2, 1f, PassiveIds.GhostStep,
                 StatModifier.BonusType.Competence)
         };
     }

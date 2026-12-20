@@ -12,7 +12,7 @@ public class FrenziedStrikeEffect : IActionEffect
 
         Unit attacker = ctx.attacker;
 
-        attacker.AddEffect(new StatBonusEffect(StatType.Defense, -2, "FrenziedStrike") { duration = 1 });
+        attacker.AddEffect(new StatBonusEffect(StatType.Defense, -2, ActionIds.HelixFrenziedStrike) { duration = 1 });
         CombatLog.Add($"{attacker.unitName} attacks in a frenzy: -2 Defense until the end of their next round.");
 
         Vector2Int attackerPos = resolver.GetPosition(attacker);

@@ -37,7 +37,8 @@ public static class EnemyDatabase
                 EnemyIds.TrainingTargetStatic,
                 new EnemyDefinition(
                     enemy: EnemyIds.TrainingTargetStatic,
-                    name: "Target (Static)"
+                    name: "Target (Static)",
+                    rules: "Training target. Can't be hurt and never acts."
                 )
                 {
                     baseMaxHP               = 100,
@@ -58,7 +59,8 @@ public static class EnemyDatabase
                 EnemyIds.TrainingTargetMindless,
                 new EnemyDefinition(
                     enemy: EnemyIds.TrainingTargetMindless,
-                    name: "Target (Mindless)"
+                    name: "Target (Mindless)",
+                    rules: "Training target with COG 1, so mind-affecting effects don't work on it. Can't be hurt and never acts."
                 )
                 {
                     baseMaxHP               = 100,
@@ -79,7 +81,8 @@ public static class EnemyDatabase
                 EnemyIds.TrainingHardenedResolve,
                 new EnemyDefinition(
                     enemy: EnemyIds.TrainingHardenedResolve,
-                    name: "Hardened (Resolve)"
+                    name: "Hardened (Resolve)",
+                    rules: "Training target with a good Resolve save and poor Response and Focus saves. Can be defeated."
                 )
                 {
                     baseMaxHP               = 40,
@@ -100,7 +103,8 @@ public static class EnemyDatabase
                 EnemyIds.TrainingHardenedResponse,
                 new EnemyDefinition(
                     enemy: EnemyIds.TrainingHardenedResponse,
-                    name: "Hardened (Response)"
+                    name: "Hardened (Response)",
+                    rules: "Training target with a good Response save and poor Resolve and Focus saves. Can be defeated."
                 )
                 {
                     baseMaxHP               = 40,
@@ -122,7 +126,8 @@ public static class EnemyDatabase
                 EnemyIds.TrainingHardenedFocus,
                 new EnemyDefinition(
                     enemy: EnemyIds.TrainingHardenedFocus,
-                    name: "Hardened (Focus)"
+                    name: "Hardened (Focus)",
+                    rules: "Training target with a good Focus save and poor Resolve and Response saves. Can be defeated."
                 )
                 {
                     baseMaxHP               = 40,
@@ -144,7 +149,8 @@ public static class EnemyDatabase
                 EnemyIds.TrainingStriker,
                 new EnemyDefinition(
                     enemy: EnemyIds.TrainingStriker,
-                    name: "Striker"
+                    name: "Striker",
+                    rules: "Training enemy with full base attack bonus. Moves to and attacks the nearest squad member every round."
                 )
                 {
                     baseMaxHP               = 30,
@@ -169,7 +175,8 @@ public static class EnemyDatabase
                 EnemyIds.TrainingMarksman,
                 new EnemyDefinition(
                     enemy: EnemyIds.TrainingMarksman,
-                    name: "Marksman"
+                    name: "Marksman",
+                    rules: "Training enemy with full base attack bonus. Never moves; shoots the squad member with the lowest HP from 2 to 5 tiles."
                 )
                 {
                     baseMaxHP               = 25,
@@ -195,7 +202,8 @@ public static class EnemyDatabase
                 EnemyIds.TrainingBruiser,
                 new EnemyDefinition(
                     enemy: EnemyIds.TrainingBruiser,
-                    name: "Bruiser"
+                    name: "Bruiser",
+                    rules: "Hard-hitting training enemy with high HP. Moves to and attacks the nearest squad member."
                 )
                 {
                     baseMaxHP               = 80,
@@ -207,7 +215,7 @@ public static class EnemyDatabase
                     focusProgression        = ClassDefinition.SaveProgression.Poor,
                     statBonuses = new List<StatModifier>
                     {
-                        new StatModifier(StatType.BaseAttackBonus, 2, 1f, "training_bruiser_attack"),
+                        new StatModifier(StatType.BaseAttackBonus, 2, 1f, null),
                     },
                     ignoreDifficultyScaling = true,
                     xpValue                 = 0,
@@ -223,7 +231,8 @@ public static class EnemyDatabase
                 EnemyIds.TrainingLargeTarget,
                 new EnemyDefinition(
                     enemy: EnemyIds.TrainingLargeTarget,
-                    name: "Large Target"
+                    name: "Large Target",
+                    rules: "A 2×2 training target with 2-tile reach. Never acts. Can be defeated."
                 )
                 {
                     baseMaxHP               = 60,
@@ -245,7 +254,8 @@ public static class EnemyDatabase
                 EnemyIds.TrainingStrikerWeak,
                 new EnemyDefinition(
                     enemy: EnemyIds.TrainingStrikerWeak,
-                    name: "Striker (Weak)"
+                    name: "Striker (Weak)",
+                    rules: "A Striker with only 6 HP, for clearing several at once with area effects."
                 )
                 {
                     baseMaxHP               = 6,
@@ -273,12 +283,13 @@ public static class EnemyDatabase
                 EnemyIds.TrainingSkirmisher,
                 new EnemyDefinition(
                     enemy: EnemyIds.TrainingSkirmisher,
-                    name: "Skirmisher"
+                    name: "Skirmisher",
+                    rules: "Training mover. Steps out of melee reach on odd rounds and back on even rounds. Can't be hurt and never attacks."
                 )
                 {
                     baseMaxHP               = 30,
                     fixedInitiativeRoll     = 20,
-                    statBonuses             = new List<StatModifier> { new StatModifier(StatType.Initiative, 20, 1f, "Training initiative", StatModifier.BonusType.Untyped) },
+                    statBonuses             = new List<StatModifier> { new StatModifier(StatType.Initiative, 20, 1f, null, StatModifier.BonusType.Untyped) },
                     power = 10, agility = 10, endurance = 10,
                     cognition = 10, insight = 10, presence = 10,
                     resolveProgression      = ClassDefinition.SaveProgression.Poor,
@@ -300,7 +311,8 @@ public static class EnemyDatabase
                 EnemyIds.TrainingAnchor,
                 new EnemyDefinition(
                     enemy: EnemyIds.TrainingAnchor,
-                    name: "Anchor"
+                    name: "Anchor",
+                    rules: "Training target that stands still."
                 )
                 {
                     baseMaxHP               = 40,
@@ -321,7 +333,8 @@ public static class EnemyDatabase
                 EnemyIds.TrainingAnchorWounded,
                 new EnemyDefinition(
                     enemy: EnemyIds.TrainingAnchorWounded,
-                    name: "Anchor (Wounded)"
+                    name: "Anchor (Wounded)",
+                    rules: "Stands still. As the Anchor, with lower max HP."
                 )
                 {
                     baseMaxHP               = 10,
@@ -342,12 +355,13 @@ public static class EnemyDatabase
                 EnemyIds.TrainingRunner,
                 new EnemyDefinition(
                     enemy: EnemyIds.TrainingRunner,
-                    name: "Runner"
+                    name: "Runner",
+                    rules: "Training mover. Ducks out of line of sight on odd rounds and steps back on even rounds. Can't be hurt and never attacks."
                 )
                 {
                     baseMaxHP               = 30,
                     fixedInitiativeRoll     = 20,
-                    statBonuses             = new List<StatModifier> { new StatModifier(StatType.Initiative, 20, 1f, "Training initiative", StatModifier.BonusType.Untyped) },
+                    statBonuses             = new List<StatModifier> { new StatModifier(StatType.Initiative, 20, 1f, null, StatModifier.BonusType.Untyped) },
                     power = 10, agility = 10, endurance = 10,
                     cognition = 10, insight = 10, presence = 10,
                     resolveProgression      = ClassDefinition.SaveProgression.Poor,
@@ -370,12 +384,13 @@ public static class EnemyDatabase
                 EnemyIds.TrainingInterceptor,
                 new EnemyDefinition(
                     enemy: EnemyIds.TrainingInterceptor,
-                    name: "Interceptor"
+                    name: "Interceptor",
+                    rules: "Training mover. Takes a contested tile on odd rounds and steps back on even rounds. Can't be hurt and never attacks."
                 )
                 {
                     baseMaxHP               = 30,
                     fixedInitiativeRoll     = 20,
-                    statBonuses             = new List<StatModifier> { new StatModifier(StatType.Initiative, 20, 1f, "Training initiative", StatModifier.BonusType.Untyped) },
+                    statBonuses             = new List<StatModifier> { new StatModifier(StatType.Initiative, 20, 1f, null, StatModifier.BonusType.Untyped) },
                     power = 10, agility = 10, endurance = 10,
                     cognition = 10, insight = 10, presence = 10,
                     resolveProgression      = ClassDefinition.SaveProgression.Poor,
@@ -399,12 +414,13 @@ public static class EnemyDatabase
                 EnemyIds.TrainingDuelistQuick,
                 new EnemyDefinition(
                     enemy: EnemyIds.TrainingDuelistQuick,
-                    name: "Duelist (Quick)"
+                    name: "Duelist (Quick)",
+                    rules: "Initiative drill enemy. Ties the Steady duelists' total but acts first with its higher modifier. Weak unarmed attacks."
                 )
                 {
                     baseMaxHP               = 20,
                     fixedInitiativeRoll     = 10,
-                    statBonuses             = new List<StatModifier> { new StatModifier(StatType.Initiative, 4, 1f, "Training initiative", StatModifier.BonusType.Untyped) },
+                    statBonuses             = new List<StatModifier> { new StatModifier(StatType.Initiative, 4, 1f, null, StatModifier.BonusType.Untyped) },
                     power = 6, agility = 10, endurance = 10,
                     cognition = 10, insight = 10, presence = 10,
                     resolveProgression      = ClassDefinition.SaveProgression.Poor,
@@ -423,12 +439,13 @@ public static class EnemyDatabase
                 EnemyIds.TrainingDuelistSteady,
                 new EnemyDefinition(
                     enemy: EnemyIds.TrainingDuelistSteady,
-                    name: "Duelist (Steady)"
+                    name: "Duelist (Steady)",
+                    rules: "Initiative drill enemy. Steady duelists tie with each other on initiative. Weak unarmed attacks."
                 )
                 {
                     baseMaxHP               = 20,
                     fixedInitiativeRoll     = 12,
-                    statBonuses             = new List<StatModifier> { new StatModifier(StatType.Initiative, 2, 1f, "Training initiative", StatModifier.BonusType.Untyped) },
+                    statBonuses             = new List<StatModifier> { new StatModifier(StatType.Initiative, 2, 1f, null, StatModifier.BonusType.Untyped) },
                     power = 6, agility = 10, endurance = 10,
                     cognition = 10, insight = 10, presence = 10,
                     resolveProgression      = ClassDefinition.SaveProgression.Poor,
@@ -448,7 +465,8 @@ public static class EnemyDatabase
                 EnemyIds.TrainingDummy,
                 new EnemyDefinition(
                     enemy: EnemyIds.TrainingDummy,
-                    name: "Dummy"
+                    name: "Dummy",
+                    rules: "Idle training target that can be defeated."
                 )
                 {
                     baseMaxHP               = 20,
@@ -468,15 +486,16 @@ public static class EnemyDatabase
                 EnemyIds.TrainingExecutionerFirst,
                 new EnemyDefinition(
                     enemy: EnemyIds.TrainingExecutionerFirst,
-                    name: "Executioner (First)"
+                    name: "Executioner (First)",
+                    rules: "Drill enemy. Always acts before the Second Executioner and hits on anything but a natural 1."
                 )
                 {
                     baseMaxHP               = 100,
                     fixedInitiativeRoll     = 20,
                     statBonuses             = new List<StatModifier>
                     {
-                        new StatModifier(StatType.Initiative, 20, 1f, "Training initiative", StatModifier.BonusType.Untyped),
-                        new StatModifier(StatType.BaseAttackBonus, 20, 1f, "Training accuracy", StatModifier.BonusType.Untyped)
+                        new StatModifier(StatType.Initiative, 20, 1f, null, StatModifier.BonusType.Untyped),
+                        new StatModifier(StatType.BaseAttackBonus, 20, 1f, null, StatModifier.BonusType.Untyped)
                     },
                     power = 30, agility = 10, endurance = 10,
                     cognition = 10, insight = 10, presence = 10,
@@ -497,15 +516,16 @@ public static class EnemyDatabase
                 EnemyIds.TrainingExecutionerSecond,
                 new EnemyDefinition(
                     enemy: EnemyIds.TrainingExecutionerSecond,
-                    name: "Executioner (Second)"
+                    name: "Executioner (Second)",
+                    rules: "Drill enemy. Acts after the First Executioner; if its target is already down, it picks a new target or defends."
                 )
                 {
                     baseMaxHP               = 100,
                     fixedInitiativeRoll     = 10,
                     statBonuses             = new List<StatModifier>
                     {
-                        new StatModifier(StatType.Initiative, 20, 1f, "Training initiative", StatModifier.BonusType.Untyped),
-                        new StatModifier(StatType.BaseAttackBonus, 20, 1f, "Training accuracy", StatModifier.BonusType.Untyped)
+                        new StatModifier(StatType.Initiative, 20, 1f, null, StatModifier.BonusType.Untyped),
+                        new StatModifier(StatType.BaseAttackBonus, 20, 1f, null, StatModifier.BonusType.Untyped)
                     },
                     power = 30, agility = 10, endurance = 10,
                     cognition = 10, insight = 10, presence = 10,

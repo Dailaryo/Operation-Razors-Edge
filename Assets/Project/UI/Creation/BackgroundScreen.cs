@@ -45,7 +45,7 @@ public class BackgroundScreen : CreationScreen
             var captured = bg;
             bool selected = bg.backgroundId == draft.backgroundId;
             AddButton(backgroundListContainer, selected ? $"<b>{bg.displayName}</b>    (selected)" : bg.displayName,
-                () => SelectBackground(captured));
+                () => SelectBackground(captured), "def:" + captured.backgroundId);
         }
 
         var current = BackgroundDatabase.Get(draft.backgroundId);
@@ -61,7 +61,8 @@ public class BackgroundScreen : CreationScreen
             var captured = skill;
             bool chosen = draft.backgroundSkillChoices.Contains(skill);
             string name = SkillName(skill);
-            AddButton(skillListContainer, chosen ? $"<b>{name}</b>    (chosen)" : name, () => ToggleSkill(captured, required));
+            AddButton(skillListContainer, chosen ? $"<b>{name}</b>    (chosen)" : name, () => ToggleSkill(captured, required),
+                "def:skill:" + captured);
         }
 
         var feats = CharacterCreationDraft.GetBackgroundFeatOptions(current);
@@ -70,7 +71,7 @@ public class BackgroundScreen : CreationScreen
             var captured = featId;
             bool chosen = draft.backgroundFeatChoice == featId;
             string name = FeatDatabase.Get(featId).displayName;
-            AddButton(featListContainer, chosen ? $"<b>{name}</b>    (chosen)" : name, () => SelectFeat(captured));
+            AddButton(featListContainer, chosen ? $"<b>{name}</b>    (chosen)" : name, () => SelectFeat(captured), "def:" + captured);
         }
 
         if (picksText != null)
@@ -86,7 +87,7 @@ public class BackgroundScreen : CreationScreen
         }
     }
 
-    void AddButton(Transform container, string text, UnityEngine.Events.UnityAction onClick)
+    void AddButton(Transform container, string text, UnityEngine.Events.UnityAction onClick, string tooltipId = null)
     {
         var button = Instantiate(buttonTemplate, container);
         button.gameObject.SetActive(true);
@@ -97,6 +98,8 @@ public class BackgroundScreen : CreationScreen
 
         button.onClick.RemoveAllListeners();
         button.onClick.AddListener(onClick);
+
+        if (tooltipId != null) TooltipTrigger.Attach(button, tooltipId); //M33: hover shows the option's description
     }
 
     void SelectBackground(BackgroundDefinition bg)
@@ -136,7 +139,7 @@ public class BackgroundScreen : CreationScreen
 
         Rebuild();
         var feat = FeatDatabase.Get(featId);
-        session.ShowDescription(feat.displayName, feat.description);
+        session.ShowDescription(feat.displayName, feat.rulesText, featId);
         session.Refresh();
     }
 
@@ -144,12 +147,12 @@ public class BackgroundScreen : CreationScreen
     {
         var bg = BackgroundDatabase.Get(session.Draft.backgroundId);
         if (bg != null)
-            session.ShowDescription(bg.displayName, bg.description);
+            session.ShowDescription(bg.displayName, bg.rulesText, bg.backgroundId); //M33: ID so the pane shows its flavor
     }
 
     static string SkillName(SkillType skill) =>
         SkillDatabase.Definitions.TryGetValue(skill.ToString(), out var def) ? def.displayName : skill.ToString();
 
     static string SkillDescription(SkillType skill) =>
-        SkillDatabase.Definitions.TryGetValue(skill.ToString(), out var def) ? def.description : null;
+        SkillDatabase.Definitions.TryGetValue(skill.ToString(), out var def) ? def.rulesText : null;
 }

@@ -137,7 +137,7 @@ public class HealAllyEffect : IActionEffect
                     {
                         //+2 Defense for 1 round (the old DefenseBuffEffect(0f, 1) multiplier added nothing)
                         ctx.finalTarget.AddEffect(new TimedStatModifierEffect("Suppressive Care", 1,
-                            new StatModifier(StatType.Defense, 2, 1f, "Suppressive Care", StatModifier.BonusType.Untyped)));
+                            new StatModifier(StatType.Defense, 2, 1f, PassiveIds.CMSuppressiveCare, StatModifier.BonusType.Untyped)));
                         CombatLog.Add($"{ctx.finalTarget.unitName} gains +2 Defense from Suppressive Care.");
                     }
 

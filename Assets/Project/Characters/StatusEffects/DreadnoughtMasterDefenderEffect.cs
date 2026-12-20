@@ -39,7 +39,7 @@ public class DreadnoughtMasterDefenderEffect : StatusEffect
         return new List<StatModifier>
         {
             new StatModifier(StatType.Defense, bonus, 1f,
-                "master_defender", StatModifier.BonusType.Competence)
+                PassiveIds.DreadnoughtMasterDefender, StatModifier.BonusType.Competence)
         };
     }
 

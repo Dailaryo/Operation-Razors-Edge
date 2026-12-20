@@ -10,7 +10,7 @@ public static class FeatDatabase
             {FeatIds.PowerAttack, new FeatDefinition(
                 featId: FeatIds.PowerAttack,
                 displayName: "Power Attack",
-                description: "Toggle each round: -1 to melee attack rolls for +2 melee damage. The trade increases by -1/+2 at BAB +4 and every 4 thereafter.",
+                rulesText: "Toggle each round: -1 to melee attack rolls for +2 melee damage. The trade increases by -1/+2 at BAB +4 and every 4 thereafter.",
                 category: FeatDefinition.FeatCategory.Combat,
                 tags: new List<FeatDefinition.FeatTag> {FeatDefinition.FeatTag.Melee},
                 requiredLevel: 1,
@@ -20,8 +20,8 @@ public static class FeatDatabase
             {FeatIds.PreciseShot, new FeatDefinition(
                 featId:      FeatIds.PreciseShot,
                 displayName: "Precise Shot",
-                description: "You have learned to shoot into melee without risk of hitting allies. " +
-                             "Removes the −4 penalty on ranged attacks when a target is engaged in melee.",
+                rulesText: "Removes the −4 penalty on ranged attacks when a target is engaged in melee.",
+                flavor:    "You have learned to shoot into melee without risk of hitting allies.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Ranged },
                 requiredLevel: 1,
@@ -32,7 +32,8 @@ public static class FeatDatabase
             { FeatIds.Toughness, new FeatDefinition(
                 featId:      FeatIds.Toughness,
                 displayName: "Toughness",
-                description: "Years of punishment have hardened your body. Gain +10 Max HP.",
+                rulesText: "Gain +10 Max HP.",
+                flavor:    "Years of punishment have hardened your body.",
                 category:    FeatDefinition.FeatCategory.Passive,
                 requiredLevel: 1,
                 effectSource: new FeatEffectSource(
@@ -44,26 +45,26 @@ public static class FeatDatabase
                 )
             )},
 
-            { FeatIds.IronWill, new FeatDefinition(
-                featId:      FeatIds.IronWill,
-                displayName: "Iron Will",
-                description: "Mental fortitude carries you through. Gain +2 to Willpower saves.",
+            { FeatIds.IronFocus, new FeatDefinition(
+                featId:      FeatIds.IronFocus,
+                displayName: "Iron Focus",
+                rulesText: "Gain +2 to Focus saves.",
                 category:    FeatDefinition.FeatCategory.Passive,
                 requiredLevel: 1,
                 effectSource: new FeatEffectSource(
-                    FeatIds.IronWill,
+                    FeatIds.IronFocus,
                     new List<StatusEffect>
                     {
-                        new StatBonusEffect(StatType.Willpower,  2, FeatIds.IronWill, StatModifier.BonusType.Untyped)
+                        new StatBonusEffect(StatType.Focus,  2, FeatIds.IronFocus, StatModifier.BonusType.Untyped)
                     }
                 )
-            )},
+            ) { flavorText = "Sheer discipline carries you through." }}, //M33: flavor split from the rules (step 18)
 
             { FeatIds.CombatReflexes, new FeatDefinition(
                 featId:      FeatIds.CombatReflexes,
                 displayName: "Combat Reflexes",
-                description: "Your battlefield awareness lets you strike at multiple openings. " +
-                             "You may take a number of opportunity attacks per round equal to your Agility modifier (minimum 1).",
+                rulesText: "You may take a number of opportunity attacks per round equal to your Agility modifier (minimum 1).",
+                flavor:    "Your battlefield awareness lets you strike at multiple openings.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 requiredLevel: 1,
                 effectSource: new FeatEffectSource(
@@ -78,7 +79,8 @@ public static class FeatDatabase
             { FeatIds.TechLiterate, new FeatDefinition(
                 featId: FeatIds.TechLiterate,
                 displayName: "Tech Literate",
-                description: "Extensive technical training sharpens your ability to interface with and disable complex systems. Gain +2 to ComputerUse and DisableDevice checks.",
+                rulesText: "Gain +2 to Computer Use and Disable Device checks.",
+                flavor:    "Extensive technical training sharpens your ability to interface with and disable complex systems.",
                 category: FeatDefinition.FeatCategory.Utility,
                 tags: new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Tech },
                 requiredLevel: 1,
@@ -95,7 +97,8 @@ public static class FeatDatabase
             { FeatIds.Cybertaker, new FeatDefinition(
                 featId: FeatIds.Cybertaker,
                 displayName: "Cybertaker",
-                description: "Your body accepts cybernetic implants more readily than most. Gain +1 cybernetic implant capacity.",
+                rulesText: "Gain +1 cybernetic implant capacity.",
+                flavor:    "Your body accepts cybernetic implants more readily than most.",
                 category: FeatDefinition.FeatCategory.Passive,
                 tags: new List<FeatDefinition.FeatTag> {FeatDefinition.FeatTag.Tech },
                 requiredLevel: 1,
@@ -111,7 +114,8 @@ public static class FeatDatabase
             { FeatIds.SensorLink, new FeatDefinition(
                 featId:      FeatIds.SensorLink,
                 displayName: "Sensor Link",
-                description: "Cybernetic sensor integration enhances awareness. +1 to Perception checks. Once per turn as a free action, share your Perception result with adjacent allies.",
+                rulesText: "+1 to Perception checks. Once per turn as a free action, share your Perception result with adjacent allies.",
+                flavor:    "Cybernetic sensor integration enhances awareness.",
                 category:    FeatDefinition.FeatCategory.Utility,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Tech },
                 requiredLevel: 1,
@@ -128,7 +132,7 @@ public static class FeatDatabase
             { FeatIds.OverwatchSpecialist, new FeatDefinition(
                 featId:      FeatIds.OverwatchSpecialist,
                 displayName: "Overwatch Specialist",
-                description: "You cover active field zones with deadly precision. When an enemy moves into a tile affected by your DeployField, you may make one ranged opportunity attack against them.",
+                rulesText: "You cover active field zones with deadly precision. When an enemy moves into a tile affected by your DeployField, you may make one ranged opportunity attack against them.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Tech, FeatDefinition.FeatTag.Ranged },
                 requiredLevel: 1,
@@ -143,7 +147,8 @@ public static class FeatDatabase
             { FeatIds.CyberneticMastery, new FeatDefinition(
                 featId:      FeatIds.CyberneticMastery,
                 displayName: "Cybernetic Mastery",
-                description: "Deep integration with your cybernetic systems increases their capacity and efficiency. Cybernetic Power max +2. Overcharge costs 1 less Cybernetic Power (minimum 0).",
+                rulesText: "Cybernetic Power max +2. Overcharge costs 1 less Cybernetic Power (minimum 0).",
+                flavor:    "Deep integration with your cybernetic systems increases their capacity and efficiency.",
                 category:    FeatDefinition.FeatCategory.Passive,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Tech },
                 requiredLevel: 1,
@@ -159,7 +164,8 @@ public static class FeatDatabase
             { FeatIds.TacticalRelay, new FeatDefinition(
                 featId:      FeatIds.TacticalRelay,
                 displayName: "Tactical Relay",
-                description: "Your neural data link carries targeting vectors as well as sensor data. Allies benefiting from NeuralSync gain +1 to damage rolls.",
+                rulesText: "Allies benefiting from Neural Sync gain +1 to damage rolls.",
+                flavor:    "Your neural data link carries targeting vectors as well as sensor data.",
                 category:    FeatDefinition.FeatCategory.Tactical,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Tech },
                 requiredLevel: 1,
@@ -175,7 +181,7 @@ public static class FeatDatabase
             { FeatIds.Resilience, new FeatDefinition(
                 featId:      FeatIds.Resilience,
                 displayName: "Resilience",
-                description: "Once per combat, when you would be reduced to 0 HP or lower, you instead remain at 1 HP.",
+                rulesText: "Once per combat, when you would be reduced to 0 HP or lower, you instead remain at 1 HP.",
                 category:    FeatDefinition.FeatCategory.Passive,
                 requiredLevel: 1,
                 effectSource: new FeatEffectSource(
@@ -192,7 +198,7 @@ public static class FeatDatabase
             { FeatIds.Brawl, new FeatDefinition(
                 featId:      FeatIds.Brawl,
                 displayName: "Brawl",
-                description: "Training in unarmed combat upgrades your unarmed strike from 1d4 to 1d6 damage.",
+                rulesText: "Training in unarmed combat upgrades your unarmed strike from 1d4 to 1d6 damage.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Melee },
                 requiredLevel: 1
@@ -201,7 +207,7 @@ public static class FeatDatabase
             { FeatIds.ImprovedBrawl, new FeatDefinition(
                 featId:      FeatIds.ImprovedBrawl,
                 displayName: "Improved Brawl",
-                description: "Your unarmed strikes deal 1d8 damage.",
+                rulesText: "Your unarmed strikes deal 1d8 damage.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Melee },
                 requiredLevel: 1,
@@ -211,7 +217,7 @@ public static class FeatDatabase
             { FeatIds.CombatMartialArts, new FeatDefinition(
                 featId:      FeatIds.CombatMartialArts,
                 displayName: "Combat Martial Arts",
-                description: "While unarmed, you threaten nearby enemies and can make attacks of opportunity.",
+                rulesText: "While unarmed, you threaten nearby enemies and can make attacks of opportunity.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Melee },
                 requiredLevel: 1,
@@ -221,7 +227,7 @@ public static class FeatDatabase
             { FeatIds.ImprovedCombatMartialArts, new FeatDefinition(
                 featId:      FeatIds.ImprovedCombatMartialArts,
                 displayName: "Improved Combat Martial Arts",
-                description: "Your unarmed attacks gain a bonus to attack rolls.",
+                rulesText: "Your unarmed attacks gain a bonus to attack rolls.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Melee },
                 requiredLevel: 1,
@@ -238,7 +244,7 @@ public static class FeatDatabase
             { FeatIds.AdvancedCombatMartialArts, new FeatDefinition(
                 featId:      FeatIds.AdvancedCombatMartialArts,
                 displayName: "Advanced Combat Martial Arts",
-                description: "Capstone of the unarmed chain. Your unarmed strikes gain a further +1 to attack rolls and deal maximum damage on a critical hit.",
+                rulesText: "Capstone of the unarmed chain. Your unarmed strikes gain a further +1 to attack rolls and deal maximum damage on a critical hit.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Melee },
                 requiredLevel: 1,
@@ -257,7 +263,7 @@ public static class FeatDatabase
             { FeatIds.KnockoutPunch, new FeatDefinition(
                 featId:      FeatIds.KnockoutPunch,
                 displayName: "Knockout Punch",
-                description: "Make a Knockout Punch, an unarmed attack declared before the roll. On a hit the target makes a " +
+                rulesText: "Make a Knockout Punch, an unarmed attack declared before the roll. On a hit the target makes a " +
                              "Resolve save (DC 10 + half your level + Insight modifier) or is Stunned for 1 round. " +
                              "Once per 4 character levels per combat (minimum 1); a miss uses it up.",
                 category:    FeatDefinition.FeatCategory.Combat,
@@ -273,7 +279,7 @@ public static class FeatDatabase
             { FeatIds.ImprovedKnockoutPunch, new FeatDefinition(
                 featId:      FeatIds.ImprovedKnockoutPunch,
                 displayName: "Improved Knockout Punch",
-                description: "Your unarmed hits against flat-footed opponents are automatic critical hits (double damage).",
+                rulesText: "Your unarmed hits against flat-footed opponents are automatic critical hits (double damage).",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Melee },
                 requiredLevel: 1,
@@ -285,7 +291,7 @@ public static class FeatDatabase
             { FeatIds.ImprovedGrapple, new FeatDefinition(
                 featId:      FeatIds.ImprovedGrapple,
                 displayName: "Improved Grapple",
-                description: "Your grapple checks use your Power modifier and gain a +4 bonus.",
+                rulesText: "Your grapple checks use your Power modifier and gain a +4 bonus.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Melee },
                 requiredLevel: 1,
@@ -297,7 +303,7 @@ public static class FeatDatabase
             { FeatIds.Streetfighting, new FeatDefinition(
                 featId:      FeatIds.Streetfighting,
                 displayName: "Streetfighting",
-                description: "You deal bonus damage against flanked or surprised targets.",
+                rulesText: "You deal bonus damage against flanked or surprised targets.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Melee },
                 requiredLevel: 1,
@@ -309,7 +315,7 @@ public static class FeatDatabase
             { FeatIds.Cleave, new FeatDefinition(
                 featId:      FeatIds.Cleave,
                 displayName: "Cleave",
-                description: "Cleave (standard action): make a melee attack. If it hits, make one extra melee attack against an enemy adjacent to the first target and within reach. You take -2 Defense until the end of your next round.",
+                rulesText: "Cleave (standard action): make a melee attack. If it hits, make one extra melee attack against an enemy adjacent to the first target and within reach. You take -2 Defense until the end of your next round.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Melee },
                 requiredLevel: 1,
@@ -320,7 +326,7 @@ public static class FeatDatabase
             { FeatIds.GreatCleave, new FeatDefinition(
                 featId:      FeatIds.GreatCleave,
                 displayName: "Great Cleave",
-                description: "Cleave keeps going: after each Cleave hit, attack another enemy adjacent to the last one struck, as long as your attacks hit. No enemy can be struck twice.",
+                rulesText: "Cleave keeps going: after each Cleave hit, attack another enemy adjacent to the last one struck, as long as your attacks hit. No enemy can be struck twice.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Melee },
                 requiredLevel: 1,
@@ -329,14 +335,14 @@ public static class FeatDatabase
             { FeatIds.SimpleWeaponsProficiency, new FeatDefinition(
                 featId:      FeatIds.SimpleWeaponsProficiency,
                 displayName: "Simple Weapons Proficiency",
-                description: "Proficient with all simple weapons. No non-proficiency penalty on attack rolls.",
+                rulesText: "Proficient with all simple weapons. No non-proficiency penalty on attack rolls.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 requiredLevel: 1
             )},
             { FeatIds.BlindFight, new FeatDefinition(
                 featId:      FeatIds.BlindFight,
                 displayName: "Blind-Fight",
-                description: "Reroll miss chances from concealment once. Invisible attackers gain no advantage on melee attacks against you.",
+                rulesText: "Reroll miss chances from concealment once. Invisible attackers gain no advantage on melee attacks against you.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Melee },
                 requiredLevel: 1
@@ -347,7 +353,7 @@ public static class FeatDatabase
             { FeatIds.PersonalFirearmsProficiency, new FeatDefinition(
                 featId:      FeatIds.PersonalFirearmsProficiency,
                 displayName: "Personal Firearms Proficiency",
-                description: "You are proficient with all personal firearms. No non-proficiency penalty on attack rolls with pistols, rifles, and similar personal ranged weapons.",
+                rulesText: "You are proficient with all personal firearms. No non-proficiency penalty on attack rolls with pistols, rifles, and similar personal ranged weapons.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Ranged },
                 requiredLevel: 1
@@ -356,7 +362,8 @@ public static class FeatDatabase
             { FeatIds.AdvancedFirearmsProficiency, new FeatDefinition(
                 featId:      FeatIds.AdvancedFirearmsProficiency,
                 displayName: "Advanced Firearms Proficiency",
-                description: "Extended training with high-powered ranged weapons. Unlocks precision rifles and scoped weapon categories. No non-proficiency penalty on advanced ranged weapons.",
+                rulesText: "Unlocks precision rifles and scoped weapon categories. No non-proficiency penalty on advanced ranged weapons.",
+                flavor:    "Extended training with high-powered ranged weapons.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Ranged },
                 requiredLevel: 1,
@@ -366,7 +373,7 @@ public static class FeatDatabase
             { FeatIds.PointBlankShot, new FeatDefinition(
                 featId:      FeatIds.PointBlankShot,
                 displayName: "Point Blank Shot",
-                description: "You are accurate at close range. Gain +1 to attack and damage rolls against targets within 30 feet.",
+                rulesText: "You are accurate at close range. Gain +1 to attack and damage rolls against targets within 30 feet.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Ranged },
                 requiredLevel: 1,
@@ -383,7 +390,7 @@ public static class FeatDatabase
             { FeatIds.FarShot, new FeatDefinition(
                 featId:      FeatIds.FarShot,
                 displayName: "Far Shot",
-                description: "You can make accurate shots at extreme range. Ranged weapon range increments increase by 50%.",
+                rulesText: "You can make accurate shots at extreme range. Ranged weapon range increments increase by 50%.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Ranged },
                 requiredLevel: 1,
@@ -393,7 +400,7 @@ public static class FeatDatabase
             { FeatIds.DeadlyAim, new FeatDefinition(
                 featId:      FeatIds.DeadlyAim,
                 displayName: "Deadly Aim",
-                description: "Toggle each round: -1 to ranged attack rolls for +2 ranged damage. The trade increases by " +
+                rulesText: "Toggle each round: -1 to ranged attack rolls for +2 ranged damage. The trade increases by " +
                              "-1/+2 at BAB +4 and every 4 thereafter. The bonus doesn't apply to attacks that deal no hit point damage.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Ranged },
@@ -406,7 +413,7 @@ public static class FeatDatabase
             { FeatIds.DoubleTap, new FeatDefinition(
                 featId:      FeatIds.DoubleTap,
                 displayName: "Double Tap",
-                description: "A rapid follow-up shot at the same target. Make a second ranged attack at −2 to hit immediately after your first.",
+                rulesText: "A rapid follow-up shot at the same target. Make a second ranged attack at −2 to hit immediately after your first.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Ranged },
                 requiredLevel: 1,
@@ -418,7 +425,8 @@ public static class FeatDatabase
             { FeatIds.Stealthy, new FeatDefinition(
                 featId:      FeatIds.Stealthy,
                 displayName: "Stealthy",
-                description: "Training in staying out of sight. Gain +2 to Stealth checks. May be taken twice.",
+                rulesText: "Gain +2 to Stealth checks. May be taken twice.",
+                flavor:    "Training in staying out of sight.",
                 category:    FeatDefinition.FeatCategory.Utility,
                 requiredLevel: 1,
                 effectSource: new FeatEffectSource(
@@ -433,7 +441,8 @@ public static class FeatDatabase
             { FeatIds.Alertness, new FeatDefinition(
                 featId:      FeatIds.Alertness,
                 displayName: "Alertness",
-                description: "Heightened situational awareness. Gain +2 to Perception and SenseMotive checks.",
+                rulesText: "Gain +2 to Perception and Sense Motive checks.",
+                flavor:    "Heightened situational awareness.",
                 category:    FeatDefinition.FeatCategory.Utility,
                 requiredLevel: 1,
                 effectSource: new FeatEffectSource(
@@ -449,7 +458,8 @@ public static class FeatDatabase
             { FeatIds.Meticulous, new FeatDefinition(
                 featId:      FeatIds.Meticulous,
                 displayName: "Meticulous",
-                description: "Careful, methodical attention to detail. Gain +2 to Investigate checks.",
+                rulesText: "Gain +2 to Investigate checks.",
+                flavor:    "Careful, methodical attention to detail.",
                 category:    FeatDefinition.FeatCategory.Utility,
                 requiredLevel: 1,
                 effectSource: new FeatEffectSource(
@@ -464,7 +474,8 @@ public static class FeatDatabase
             { FeatIds.ImprovedInitiative, new FeatDefinition(
                 featId:      FeatIds.ImprovedInitiative,
                 displayName: "Improved Initiative",
-                description: "Hair-trigger reflexes let you act before most opponents. Gain +4 to Initiative.",
+                rulesText: "Gain +4 to Initiative.",
+                flavor:    "Hair-trigger reflexes let you act before most opponents.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 requiredLevel: 1,
                 effectSource: new FeatEffectSource(
@@ -479,7 +490,8 @@ public static class FeatDatabase
             { FeatIds.Dodge, new FeatDefinition(
                 featId:      FeatIds.Dodge,
                 displayName: "Dodge",
-                description: "Constant movement and awareness keep you harder to hit. Gain +1 to Defense.",
+                rulesText: "Gain +1 to Defense.",
+                flavor:    "Constant movement and awareness keep you harder to hit.",
                 category:    FeatDefinition.FeatCategory.Passive,
                 requiredLevel: 1,
                 effectSource: new FeatEffectSource(
@@ -496,7 +508,7 @@ public static class FeatDatabase
             { FeatIds.ArmorProficiencyLight, new FeatDefinition(
                 featId:      FeatIds.ArmorProficiencyLight,
                 displayName: "Armor Proficiency (Light)",
-                description: "Proficient with all light armor. No armor check penalty on attack rolls or skills.",
+                rulesText: "Proficient with all light armor. No armor check penalty on attack rolls or skills.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 requiredLevel: 1
             )},
@@ -504,7 +516,7 @@ public static class FeatDatabase
             { FeatIds.ArmorProficiencyMedium, new FeatDefinition(
                 featId:      FeatIds.ArmorProficiencyMedium,
                 displayName: "Armor Proficiency (Medium)",
-                description: "Proficient with all medium armor. No armor check penalty on attack rolls or skills.",
+                rulesText: "Proficient with all medium armor. No armor check penalty on attack rolls or skills.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 requiredLevel: 1
             )},
@@ -512,7 +524,7 @@ public static class FeatDatabase
             { FeatIds.ArmorProficiencyHeavy, new FeatDefinition(
                 featId:      FeatIds.ArmorProficiencyHeavy,
                 displayName: "Armor Proficiency (Heavy)",
-                description: "Proficient with all heavy armor. No armor check penalty on attack rolls or skills.",
+                rulesText: "Proficient with all heavy armor. No armor check penalty on attack rolls or skills.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 requiredLevel: 1,
                 requiredFeatIds: new List<string> { FeatIds.ArmorProficiencyMedium }
@@ -523,7 +535,7 @@ public static class FeatDatabase
             { FeatIds.ImprovedBullRush, new FeatDefinition(
                 featId:      FeatIds.ImprovedBullRush,
                 displayName: "Improved Bull Rush",
-                description: "You can bull rush opponents without provoking an attack of opportunity. " +
+                rulesText: "You can bull rush opponents without provoking an attack of opportunity. " +
                              "Gain +4 on opposed Power checks when attempting a bull rush.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Melee },
@@ -534,7 +546,7 @@ public static class FeatDatabase
             { FeatIds.Sunder, new FeatDefinition(
                 featId:      FeatIds.Sunder,
                 displayName: "Sunder",
-                description: "You can attempt to damage or destroy an opponent's weapon or equipment. " +
+                rulesText: "You can attempt to damage or destroy an opponent's weapon or equipment. " +
                              "Make a melee attack against the item rather than the target; success deals damage to the item.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Melee },
@@ -547,8 +559,8 @@ public static class FeatDatabase
             { FeatIds.ImprovedDamageThreshold, new FeatDefinition(
                 featId:      FeatIds.ImprovedDamageThreshold,
                 displayName: "Improved Damage Threshold",
-                description: "Your body shrugs off blows that would incapacitate others. " +
-                             "+3 to your massive damage threshold. May be taken multiple times; effects stack.",
+                rulesText: "+3 to your massive damage threshold. May be taken multiple times; effects stack.",
+                flavor:    "Your body shrugs off blows that would incapacitate others.",
                 category:    FeatDefinition.FeatCategory.Passive,
                 requiredLevel: 1,
                 effectSource: new FeatEffectSource(
@@ -564,9 +576,9 @@ public static class FeatDatabase
             { FeatIds.FrightfulPresence, new FeatDefinition(
                 featId:      FeatIds.FrightfulPresence,
                 displayName: "Frightful Presence",
-                description: "Your combat ferocity unnerves weaker opponents. When you reduce an enemy to 0 HP, " +
-                             "all enemies within 10 feet must make a Focus save (DC 10 + half level + PRE modifier) " +
-                             "or become Shaken for 2 rounds.",
+                rulesText: "When you reduce an enemy to 0 HP, all enemies within 10 feet must make a Focus save " +
+                           "(DC 10 + half level + PRE modifier) or become Shaken for 2 rounds.",
+                flavor:    "Your combat ferocity unnerves weaker opponents.",
                 category:    FeatDefinition.FeatCategory.Combat,
                 tags:        new List<FeatDefinition.FeatTag> { FeatDefinition.FeatTag.Melee },
                 requiredLevel: 1,
@@ -582,8 +594,8 @@ public static class FeatDatabase
             { FeatIds.Endurance, new FeatDefinition(
                 featId:      FeatIds.Endurance,
                 displayName: "Endurance",
-                description: "Prolonged physical exertion is less taxing for you. Sleep in light armor without " +
-                             "penalties. Extended marches and forced activity impose reduced fatigue.",
+                rulesText: "Sleep in light armor without penalties. Extended marches and forced activity impose reduced fatigue.",
+                flavor:    "Prolonged physical exertion is less taxing for you.",
                 category:    FeatDefinition.FeatCategory.Passive,
                 requiredLevel: 1
             )},
@@ -593,8 +605,8 @@ public static class FeatDatabase
             { FeatIds.MedicalExpert, new FeatDefinition(
                 featId:      FeatIds.MedicalExpert,
                 displayName: "Medical Expert",
-                description: "Advanced field medicine training. A medkit can be used to treat any number of " +
-                             "patients per day, removing the standard single-use restriction.",
+                rulesText: "A medkit can be used to treat any number of patients per day, removing the standard single-use restriction.",
+                flavor:    "Advanced field medicine training.",
                 category:    FeatDefinition.FeatCategory.Utility,
                 requiredLevel: 1,
                 effectSource: new FeatEffectSource(
@@ -609,7 +621,8 @@ public static class FeatDatabase
             { FeatIds.DefensiveMartialArts, new FeatDefinition(
                 featId:      FeatIds.DefensiveMartialArts,
                 displayName: "Defensive Martial Arts",
-                description: "Training in defensive techniques against melee attackers. Gain +1 Defense.",
+                rulesText: "Gain +1 Defense.",
+                flavor:    "Training in defensive techniques against melee attackers.",
                 category:    FeatDefinition.FeatCategory.Passive,
                 requiredLevel: 1,
                 effectSource: new FeatEffectSource(
@@ -624,8 +637,8 @@ public static class FeatDatabase
             { FeatIds.Cautious, new FeatDefinition(
                 featId:      FeatIds.Cautious,
                 displayName: "Cautious",
-                description: "Careful, methodical attention to your environment. " +
-                             "Gain +2 to Investigate and DisableDevice checks.",
+                rulesText: "Gain +2 to Investigate and Disable Device checks.",
+                flavor:    "Careful, methodical attention to your environment.",
                 category:    FeatDefinition.FeatCategory.Utility,
                 requiredLevel: 1,
                 effectSource: new FeatEffectSource(
@@ -641,7 +654,8 @@ public static class FeatDatabase
             { FeatIds.Studious, new FeatDefinition(
                 featId:      FeatIds.Studious,
                 displayName: "Studious",
-                description: "A disciplined habit of study and research. Gain +2 to Knowledge checks.",
+                rulesText: "Gain +2 to Knowledge checks.",
+                flavor:    "A disciplined habit of study and research.",
                 category:    FeatDefinition.FeatCategory.Utility,
                 requiredLevel: 1,
                 effectSource: new FeatEffectSource(
@@ -656,8 +670,8 @@ public static class FeatDatabase
             { FeatIds.Educated, new FeatDefinition(
                 featId:      FeatIds.Educated,
                 displayName: "Educated",
-                description: "Deep academic training or implanted expertise across multiple knowledge domains. " +
-                             "Gain +2 to Knowledge checks.",
+                rulesText: "Gain +2 to Knowledge checks.",
+                flavor:    "Deep academic training or implanted expertise across multiple knowledge domains.",
                 category:    FeatDefinition.FeatCategory.Utility,
                 requiredLevel: 1,
                 requiredFeatIds: new List<string> { FeatIds.Studious },
@@ -673,7 +687,8 @@ public static class FeatDatabase
             { FeatIds.Attentive, new FeatDefinition(
                 featId:      FeatIds.Attentive,
                 displayName: "Attentive",
-                description: "You notice what others miss. Gain +2 to Investigate and Sense Motive checks.",
+                rulesText: "Gain +2 to Investigate and Sense Motive checks.",
+                flavor:    "You notice what others miss.",
                 category:    FeatDefinition.FeatCategory.Utility,
                 requiredLevel: 1,
                 effectSource: new FeatEffectSource(
@@ -688,7 +703,8 @@ public static class FeatDatabase
             { FeatIds.Deceptive, new FeatDefinition(
                 featId:      FeatIds.Deceptive,
                 displayName: "Deceptive",
-                description: "You are adept at misdirection. Gain +2 to Bluff checks.",
+                rulesText: "Gain +2 to Bluff checks.",
+                flavor:    "You are adept at misdirection.",
                 category:    FeatDefinition.FeatCategory.Utility,
                 requiredLevel: 1,
                 effectSource: new FeatEffectSource(
@@ -703,7 +719,8 @@ public static class FeatDatabase
             { FeatIds.Renown, new FeatDefinition(
                 featId:      FeatIds.Renown,
                 displayName: "Renown",
-                description: "Your name carries weight. Gain +2 to Diplomacy and Intimidate checks.",
+                rulesText: "Gain +2 to Diplomacy and Intimidate checks.",
+                flavor:    "Your name carries weight.",
                 category:    FeatDefinition.FeatCategory.Utility,
                 requiredLevel: 1,
                 effectSource: new FeatEffectSource(
@@ -719,7 +736,8 @@ public static class FeatDatabase
             { FeatIds.Focused, new FeatDefinition(
                 featId:      FeatIds.Focused,
                 displayName: "Focused",
-                description: "Your balance and concentration hold under pressure. Gain +2 to Acrobatics and Autohypnosis checks.",
+                rulesText: "Gain +2 to Acrobatics and Autohypnosis checks.",
+                flavor:    "Your balance and concentration hold under pressure.",
                 category:    FeatDefinition.FeatCategory.Utility,
                 requiredLevel: 1,
                 effectSource: new FeatEffectSource(
@@ -735,16 +753,17 @@ public static class FeatDatabase
             { FeatIds.Confident, new FeatDefinition(
                 featId:      FeatIds.Confident,
                 displayName: "Confident",
-                description: "Your sense of self is hard to shake. Gain +2 on saves against mind-affecting effects.",
+                rulesText: "Gain +2 on saves against mind-affecting effects.",
+                flavor:    "Your sense of self is hard to shake.",
                 category:    FeatDefinition.FeatCategory.Passive,
                 requiredLevel: 1,
                 effectSource: new FeatEffectSource(
                     FeatIds.Confident,
                     new List<StatusEffect>
                     {
-                        new ConditionalSaveBonusEffect(StatType.Willpower, 2, EffectDescriptor.MindAffecting, FeatIds.Confident),
-                        new ConditionalSaveBonusEffect(StatType.Fortitude, 2, EffectDescriptor.MindAffecting, FeatIds.Confident),
-                        new ConditionalSaveBonusEffect(StatType.Evasion,   2, EffectDescriptor.MindAffecting, FeatIds.Confident),
+                        new ConditionalSaveBonusEffect(StatType.Focus, 2, EffectDescriptor.MindAffecting, FeatIds.Confident),
+                        new ConditionalSaveBonusEffect(StatType.Resolve, 2, EffectDescriptor.MindAffecting, FeatIds.Confident),
+                        new ConditionalSaveBonusEffect(StatType.Response,   2, EffectDescriptor.MindAffecting, FeatIds.Confident),
                     }
                 )
             )},
@@ -752,61 +771,61 @@ public static class FeatDatabase
             // --- Class bonus-list feats: STUBS ---
             // No effect or prerequisites yet; authored when a pregen route or class feature needs them.
             { FeatIds.ActionBoost, new FeatDefinition(featId: FeatIds.ActionBoost, displayName: "Action Boost",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Utility) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Utility) },
             { FeatIds.Acrobatic, new FeatDefinition(featId: FeatIds.Acrobatic, displayName: "Acrobatic",
-                description: "Stub. +2 to Acrobatics checks.", category: FeatDefinition.FeatCategory.Utility) },
+                rulesText: "Stub. +2 to Acrobatics checks.", category: FeatDefinition.FeatCategory.Utility) },
             { FeatIds.AdvancedTwoWeaponFighting, new FeatDefinition(featId: FeatIds.AdvancedTwoWeaponFighting, displayName: "Advanced Two-Weapon Fighting",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
             { FeatIds.ArmorProficiencyPowered, new FeatDefinition(featId: FeatIds.ArmorProficiencyPowered, displayName: "Armor Proficiency (powered)",
-                description: "Stub. Proficient with powered armor.", category: FeatDefinition.FeatCategory.Passive) },
+                rulesText: "Stub. Proficient with powered armor.", category: FeatDefinition.FeatCategory.Passive) },
             { FeatIds.Athletic, new FeatDefinition(featId: FeatIds.Athletic, displayName: "Athletic",
-                description: "Stub. +2 to Athletics checks.", category: FeatDefinition.FeatCategory.Utility) },
+                rulesText: "Stub. +2 to Athletics checks.", category: FeatDefinition.FeatCategory.Utility) },
             { FeatIds.BurstFire, new FeatDefinition(featId: FeatIds.BurstFire, displayName: "Burst Fire",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
             { FeatIds.CombatExpertise, new FeatDefinition(featId: FeatIds.CombatExpertise, displayName: "Combat Expertise",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
             { FeatIds.CombatThrow, new FeatDefinition(featId: FeatIds.CombatThrow, displayName: "Combat Throw",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
             { FeatIds.ElusiveTarget, new FeatDefinition(featId: FeatIds.ElusiveTarget, displayName: "Elusive Target",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
             { FeatIds.ExoticFirearmsProficiency, new FeatDefinition(featId: FeatIds.ExoticFirearmsProficiency, displayName: "Exotic Firearms Proficiency",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
             { FeatIds.ExoticMeleeWeaponProficiency, new FeatDefinition(featId: FeatIds.ExoticMeleeWeaponProficiency, displayName: "Exotic Melee Weapon Proficiency",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
-            { FeatIds.GreatFortitude, new FeatDefinition(featId: FeatIds.GreatFortitude, displayName: "Great Fortitude",
-                description: "Stub. +2 on Resolve saves.", category: FeatDefinition.FeatCategory.Passive) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
+            { FeatIds.GreatResolve, new FeatDefinition(featId: FeatIds.GreatResolve, displayName: "Great Resolve",
+                rulesText: "Stub. +2 on Resolve saves.", category: FeatDefinition.FeatCategory.Passive) },
             { FeatIds.ImprovedCombatThrow, new FeatDefinition(featId: FeatIds.ImprovedCombatThrow, displayName: "Improved Combat Throw",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
             { FeatIds.ImprovedDisarm, new FeatDefinition(featId: FeatIds.ImprovedDisarm, displayName: "Improved Disarm",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
             { FeatIds.ImprovedTrip, new FeatDefinition(featId: FeatIds.ImprovedTrip, displayName: "Improved Trip",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
             { FeatIds.ImprovedTwoWeaponFighting, new FeatDefinition(featId: FeatIds.ImprovedTwoWeaponFighting, displayName: "Improved Two-Weapon Fighting",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
-            { FeatIds.LightningReflexes, new FeatDefinition(featId: FeatIds.LightningReflexes, displayName: "Lightning Reflexes",
-                description: "Stub. +2 on Response saves.", category: FeatDefinition.FeatCategory.Passive) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
+            { FeatIds.LightningResponse, new FeatDefinition(featId: FeatIds.LightningResponse, displayName: "Lightning Response",
+                rulesText: "Stub. +2 on Response saves.", category: FeatDefinition.FeatCategory.Passive) },
             { FeatIds.Mobility, new FeatDefinition(featId: FeatIds.Mobility, displayName: "Mobility",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
             { FeatIds.NervePinch, new FeatDefinition(featId: FeatIds.NervePinch, displayName: "Nerve Pinch",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
             { FeatIds.Nimble, new FeatDefinition(featId: FeatIds.Nimble, displayName: "Nimble",
-                description: "Stub. +2 to Acrobatics and Disable Device checks.", category: FeatDefinition.FeatCategory.Utility) },
+                rulesText: "Stub. +2 to Acrobatics and Disable Device checks.", category: FeatDefinition.FeatCategory.Utility) },
             { FeatIds.Run, new FeatDefinition(featId: FeatIds.Run, displayName: "Run",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Passive) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Passive) },
             { FeatIds.SpringAttack, new FeatDefinition(featId: FeatIds.SpringAttack, displayName: "Spring Attack",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
             { FeatIds.Strafe, new FeatDefinition(featId: FeatIds.Strafe, displayName: "Strafe",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
             { FeatIds.TwoWeaponFighting, new FeatDefinition(featId: FeatIds.TwoWeaponFighting, displayName: "Two-Weapon Fighting",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
             { FeatIds.UltraImmuneSystem, new FeatDefinition(featId: FeatIds.UltraImmuneSystem, displayName: "Ultra Immune System",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Passive) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Passive) },
             { FeatIds.WeaponFocus, new FeatDefinition(featId: FeatIds.WeaponFocus, displayName: "Weapon Focus",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
             { FeatIds.WhirlwindAttack, new FeatDefinition(featId: FeatIds.WhirlwindAttack, displayName: "Whirlwind Attack",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Combat) },
             { FeatIds.ZeroGTraining, new FeatDefinition(featId: FeatIds.ZeroGTraining, displayName: "Zero-G Training",
-                description: "Stub.", category: FeatDefinition.FeatCategory.Utility) },
+                rulesText: "Stub.", category: FeatDefinition.FeatCategory.Utility) },
         };
 
     public static FeatDefinition Get(string id)

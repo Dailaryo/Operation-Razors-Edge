@@ -4,6 +4,13 @@ using UnityEngine;
 public class StatusEffect
 {
     public string effectName;
+
+    //M33: ID whose name, rules and flavor describe this effect in tooltips and icons: the owning power, action, feat or
+    //passive, or a StatusEffectIds entry for conditions. Unset shows the formatted effectName (step 19 sets it on every
+    //player-visible effect)
+    public string sourceId;
+    public string DisplayName =>
+        SourceNames.TryGetText(sourceId, out var text) ? text.name : ActionDefinition.FormatActionName(effectName);
     public int duration;
 
     public bool isPersistent = false;
@@ -62,6 +69,10 @@ public class StatusEffect
     {
         effectName = name;
         duration = turns;
+        //M33: owner (name, rules, flavor) and harmful flag from StatusEffectSources (step 19d). Subclasses that know
+        //better set these after this runs
+        sourceId = StatusEffectSources.SourceFor(name);
+        isHarmful = StatusEffectSources.IsHarmful(name);
     }
 
     public virtual void OnApply(Unit unit)
@@ -125,7 +136,7 @@ public class StatusEffect
     //True if a successful save against an incoming effect with these descriptors negates it entirely
     public virtual bool NegatesOnSuccessfulSave(EffectDescriptor incoming) => false;
 
-    //Called when the bearer fails a save (Thought Shield V ends on a failed Will save vs mind-affecting)
+    //Called when the bearer fails a save (Thought Shield V ends on a failed Focus save vs mind-affecting)
     public virtual void OnSaveFailed(Unit owner, Unit.SaveType save, EffectDescriptor incoming) { }
 
     //True if the bearer cannot manifest psionic powers (Primal Regression)

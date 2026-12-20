@@ -23,6 +23,7 @@ public static class EnemyFactory
         unit.oaState.reactWhileHidden = true;
         ThreatZoneManager.RegisterUnit(unit);
         unit.xpValue = scaled.xpValue;
+        unit.enemyId = def.enemyId;                           //M33: the label's tooltip describes this definition
         unit.isInvulnerableTarget = def.isInvulnerableTarget; //D6-B; set here so both pipelines get it
         unit.usesDyingRules = def.usesDyingRules;             //set here so both pipelines get it
         unit.riggedSave = def.riggedSave;                     //Training: fixed natural rolls on saves (TR-02 Hardened targets)
@@ -96,24 +97,24 @@ public static class EnemyFactory
 
 
         //Progression profile (D2-A): BAB and saves at spawnLevel, same curves and stat types as Unit.ApplyClass.
-        //A null progression adds nothing, so the save is the attribute modifier alone (pre-milestone behaviour).
+        //A null save progression adds nothing, so that save is the attribute modifier alone (pre-milestone behaviour).
+        //BAB always applies: babProgression defaults to Half
         var profileEffects = new List<StatusEffect>();
 
-        if (def.babProgression.HasValue)
-            profileEffects.Add(new StatBonusEffect(StatType.BaseAttackBonus,
-                ClassDefinition.CalculateBAB(def.babProgression.Value, spawnLevel), def.enemyId + "_bab"));
+        profileEffects.Add(new StatBonusEffect(StatType.BaseAttackBonus,
+            ClassDefinition.CalculateBAB(def.babProgression, spawnLevel), def.enemyId));
 
         if (def.resolveProgression.HasValue)
-            profileEffects.Add(new StatBonusEffect(StatType.Fortitude,
-                ClassDefinition.CalculateSaveBonus(def.resolveProgression.Value, spawnLevel), def.enemyId + "_resolve"));
+            profileEffects.Add(new StatBonusEffect(StatType.Resolve,
+                ClassDefinition.CalculateSaveBonus(def.resolveProgression.Value, spawnLevel), def.enemyId));
 
         if (def.responseProgression.HasValue)
-            profileEffects.Add(new StatBonusEffect(StatType.Evasion,
-                ClassDefinition.CalculateSaveBonus(def.responseProgression.Value, spawnLevel), def.enemyId + "_response"));
+            profileEffects.Add(new StatBonusEffect(StatType.Response,
+                ClassDefinition.CalculateSaveBonus(def.responseProgression.Value, spawnLevel), def.enemyId));
 
         if (def.focusProgression.HasValue)
-            profileEffects.Add(new StatBonusEffect(StatType.Willpower,
-                ClassDefinition.CalculateSaveBonus(def.focusProgression.Value, spawnLevel), def.enemyId + "_focus"));
+            profileEffects.Add(new StatBonusEffect(StatType.Focus,
+                ClassDefinition.CalculateSaveBonus(def.focusProgression.Value, spawnLevel), def.enemyId));
 
         if (profileEffects.Count > 0)
             unit.effectSources.Add(new SimpleEffectSource(profileEffects));

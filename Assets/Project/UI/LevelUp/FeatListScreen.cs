@@ -116,6 +116,7 @@ public abstract class FeatListScreen : LevelUpScreen
 
             row.nameButton.onClick.RemoveAllListeners();
             row.nameButton.onClick.AddListener(() => ShowFeatDescription(session, captured, onBonusList));
+            TooltipTrigger.Attach(row.nameButton, "def:" + captured.featId, session.PreviewUnit); //M33
         }
     }
 
@@ -167,11 +168,11 @@ public abstract class FeatListScreen : LevelUpScreen
     void ShowFeatDescription(LevelUpUIController session, FeatDefinition feat, bool onBonusList)
     {
         var prereqs = feat.GetPrerequisites(session.Preview, missingOnly: false);
-        string text = feat.description +
+        string text = feat.rulesText +
                       $"\n\nPrerequisites: {(prereqs.Count > 0 ? string.Join(", ", prereqs) : "none")}" +
                       (onBonusList ? "\nOn your class bonus feat list." : "") +
                       (feat.maxTakes > 1 ? $"\nCan be taken {feat.maxTakes} times." : "");
 
-        session.ShowDescription(feat.displayName, text);
+        session.ShowDescription(feat.displayName, text, feat.featId);
     }
 }

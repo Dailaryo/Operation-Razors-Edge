@@ -6,7 +6,8 @@ public class SpeciesDefinition
     //Identity
     public string speciesId;
     public string displayName;
-    public string description;
+    public string rulesText;
+    public string flavorText; //M33: optional flavor, shown under the rules text in a different style
 
     //Bonus feats (if applicable)
     public List<string> bonusFeatIds;
@@ -46,16 +47,18 @@ public class SpeciesDefinition
     public SpeciesDefinition(
         string speciesId,
         string displayName,
-        string description,
+        string rulesText,
         List<string> bonusFeatIds = null,
         List<string> passiveIds = null,
         List<StatModifier> statBonuses = null,
         IActionSource actionSource = null,
-        IEffectSource effectSource = null)
+        IEffectSource effectSource = null,
+        string flavor = null) //M33: flavor text (step 18)
     {
         this.speciesId = speciesId;
         this.displayName = displayName;
-        this.description = description;
+        this.rulesText = rulesText;
+        this.flavorText = flavor;
         this.bonusFeatIds = bonusFeatIds ?? new List<string> ();
         this.passiveIds = passiveIds ?? new List<string> ();
         this.statBonuses = statBonuses ?? new List<StatModifier> ();

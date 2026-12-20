@@ -21,7 +21,7 @@ public class AbilityDrainEffect : StatusEffect
     {
         return new List<StatModifier>
         {
-            new StatModifier(attribute, -amount, 1f, effectName, StatModifier.BonusType.Untyped)
+            new StatModifier(attribute, -amount, 1f, StatusEffectIds.AbilityDrain, StatModifier.BonusType.Untyped)
         };
     }
 

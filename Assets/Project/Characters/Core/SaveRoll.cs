@@ -7,6 +7,7 @@ public class SaveRoll
 {
     public readonly int total;
     public readonly int natural;
+    public StatBreakdown parts; //M33: the d20 and every save part (Unit.RollSave), shown on the log line's tooltip
 
     public SaveRoll(int total, int natural)
     {
@@ -25,7 +26,32 @@ public class SaveRoll
     public static bool operator <(SaveRoll save, int dc) => !save.Beats(dc);
 
     //Situational bonuses added after the roll (Psychic Crush's Resolve bonus) keep the natural roll
-    public static SaveRoll operator +(SaveRoll save, int bonus) => new SaveRoll(save.total + bonus, save.natural);
+    public static SaveRoll operator +(SaveRoll save, int bonus)
+    {
+        var sum = new SaveRoll(save.total + bonus, save.natural);
+        if (save.parts != null && bonus != 0)
+        {
+            sum.parts = new StatBreakdown(save.parts.label);
+            sum.parts.AddLines(save.parts);
+            sum.parts.AddPart("Situational", bonus);
+            sum.parts.total = sum.total;
+        }
+        else sum.parts = save.parts;
+        return sum;
+    }
+
+    //The roll's parts with the DC it was against, for CombatLog.Add. dcParts: how the DC is built, when the caller has it
+    public StatBreakdown Record(int dc, StatBreakdown dcParts = null)
+    {
+        if (parts == null) return null;
+
+        string result = Beats(dc) ? "saved" : "failed";
+        if (AutoSuccess) result += " (natural 20)";
+        else if (AutoFail) result += " (natural 1)";
+
+        parts.SetVersus("DC", dc, dcParts, result);
+        return parts;
+    }
 
     public override string ToString() =>
         AutoSuccess || AutoFail ? $"{total} (natural {natural})" : total.ToString();

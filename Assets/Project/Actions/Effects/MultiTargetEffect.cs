@@ -7,7 +7,7 @@ using System.Collections.Generic;
 //Works for hostile and ally powers alike: the anchor's side decides who is picked.
 //Inner effects run once per target with ctx.finalTarget swapped, so each target saves separately.
 //Place it outermost: MultiTarget > TargetLimit > SaveGate > effects.
-public class MultiTargetEffect : IActionEffect
+public class MultiTargetEffect : IActionEffect, IRulesTextSource
 {
     public const int DefaultSpread = 6; //30 ft.
 
@@ -113,4 +113,7 @@ public class MultiTargetEffect : IActionEffect
             DistanceUtility.MovementCostDistance(from, to) <= source.BlindSightRange;
         return blindsight || LoSResolver.HasLoS(from, to, GridManager.Instance);
     }
+
+    //M33: tokens from the effects run on each target
+    public void AddRulesValues(RulesValues values) => values.AddFrom(inner);
 }

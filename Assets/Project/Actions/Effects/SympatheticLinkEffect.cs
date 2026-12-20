@@ -5,8 +5,10 @@ using UnityEngine;
 //Focus save (DC 10 + 1/2 Telepath level + Presence)
 //The condition moves as it is: remaining duration, stacked amounts, and any concentration holding it.
 //Until the selection UI exists, the default pick is the nearest ally, then the longest-lasting condition.
-public class SympatheticLinkEffect : IActionEffect
+public class SympatheticLinkEffect : IActionEffect, IRulesTextSource
 {
+    private const string DcClass = ClassIds.Telepath;
+    private const StatType DcAbility = StatType.Presence;
     public const int Range = 12;  //60 ft.
 
     public void Execute(ActionContext ctx, CombatResolver resolver)
@@ -30,7 +32,7 @@ public class SympatheticLinkEffect : IActionEffect
         }
 
         int level = caster.GetClassLevel(ClassIds.Telepath); //M32: Telepath level (DC and immunity source level)
-        int dc = caster.GetClassFeatureDC(ClassIds.Telepath, StatType.Presence);
+        int dc = caster.GetClassFeatureDC(DcClass, DcAbility);
         var descriptors = EffectDescriptor.MindAffecting | condition.descriptors;
 
         resolver.TryFireReaction(enemy, ReactionTrigger.TargetedByMindAffecting, caster);
@@ -46,7 +48,8 @@ public class SympatheticLinkEffect : IActionEffect
 
         if (saved)
         {
-            CombatLog.Add($"{enemy.unitName} resists {caster.unitName}'s Sympathetic Link ({total} vs DC {dc}).");
+            CombatLog.Add($"{enemy.unitName} resists {caster.unitName}'s Sympathetic Link ({total} vs DC {dc}).",
+                          total.Record(dc, StatBreakdowns.ClassFeatureDC(caster, DcClass, DcAbility, "Sympathetic Link DC")));
             return;
         }
 
@@ -59,13 +62,16 @@ public class SympatheticLinkEffect : IActionEffect
             return;
         }
 
-        CombatLog.Add($"{caster.unitName} draws {condition.effectName} out of {ally.unitName} and into {enemy.unitName}.");
+        CombatLog.Add($"{caster.unitName} draws {condition.DisplayName} out of {ally.unitName} and into {enemy.unitName}.");
     }
 
     public static bool CanTransfer(Unit caster, Unit ally, StatusEffect condition)
     {
         if (ally.isEnemy != caster.isEnemy || ally.IsDead()) return false;
         if (DistanceUtility.MovementCostDistance(caster.position, ally.position) > Range) return false;
+
+        //HP states (Disabled, Dying, Stable) are harmful for chips and tooltips but aren't conditions to move (step 19d)
+        if (condition is DisabledState || condition is DyingState || condition is StabilizedState) return false;
 
         return condition.isHarmful && !condition.ended && ally.activeEffects.Contains(condition);
     }
@@ -104,5 +110,11 @@ public class SympatheticLinkEffect : IActionEffect
     {
         if (effect.lastsUntilHub || effect.isPersistent || effect.maintainerCount > 0) return int.MaxValue;
         return effect.duration;
+    }
+
+    //M33: {dc} in the rules text, from the same class and ability Execute uses
+    public void AddRulesValues(RulesValues values)
+    {
+        values.AddClassFeatureDC("dc", DcClass, DcAbility, "Sympathetic Link DC");
     }
 }

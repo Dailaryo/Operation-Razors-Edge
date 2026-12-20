@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 //Target restrictions from power text ("5 or more HD unaffected", "Medium-size or smaller").
 //Runs its inner effects only if the target qualifies; place it outside the save gate.
-public class TargetLimitEffect : IActionEffect
+public class TargetLimitEffect : IActionEffect, IRulesTextSource
 {
     private List<IActionEffect> inner;
     private int maxLevel; //0 = no level limit
@@ -35,4 +35,7 @@ public class TargetLimitEffect : IActionEffect
 
         foreach (var effect in inner) effect.Execute(ctx, resolver);
     }
+
+    //M33: tokens from the effects behind the limit
+    public void AddRulesValues(RulesValues values) => values.AddFrom(inner);
 }

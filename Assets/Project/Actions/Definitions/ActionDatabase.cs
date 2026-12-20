@@ -79,8 +79,8 @@ public static class ActionDatabase
                     //d20: +2 dodge to Defense and -4 on attack rolls this round
                     new ApplySelfStatusEffectEffect(unit =>
                         new TimedStatModifierEffect("Fighting Defensively", 1,
-                            new StatModifier(StatType.Defense, 2, 1f, "Fighting Defensively", StatModifier.BonusType.Dodge),
-                            new StatModifier(StatType.Accuracy, -4, 1f, "Fighting Defensively", StatModifier.BonusType.Untyped)))
+                            new StatModifier(StatType.Defense, 2, 1f, ActionIds.FightingDefensively, StatModifier.BonusType.Dodge),
+                            new StatModifier(StatType.Accuracy, -4, 1f, ActionIds.FightingDefensively, StatModifier.BonusType.Untyped)))
                 },
                 attackType: ActionDefinition.AttackType.None
             )},
@@ -145,7 +145,7 @@ public static class ActionDatabase
                     //DEFERRED (Pathfinder): no attacks of opportunity while in total defense; can't combine with Fighting Defensively
                     new ApplySelfStatusEffectEffect(unit =>
                         new TimedStatModifierEffect("Total Defense", 1,
-                            new StatModifier(StatType.Defense, 4, 1f, "Total Defense", StatModifier.BonusType.Dodge)))
+                            new StatModifier(StatType.Defense, 4, 1f, ActionIds.TotalDefense, StatModifier.BonusType.Dodge)))
                 },
                 attackType: ActionDefinition.AttackType.None
             )},
@@ -168,7 +168,7 @@ public static class ActionDatabase
                 {
                     new ApplySelfStatusEffectEffect(unit =>
                         new TimedStatModifierEffect("Defend", 1,
-                            new StatModifier(StatType.Defense, 2, 1f, "Defend", StatModifier.BonusType.Dodge)))
+                            new StatModifier(StatType.Defense, 2, 1f, ActionIds.DefendFallback, StatModifier.BonusType.Dodge)))
                 },
                 attackType: ActionDefinition.AttackType.None
             ) { displayName = "Defend" } },
@@ -683,7 +683,7 @@ public static class ActionDatabase
                 effects: new List<IActionEffect>
                 {
                     new ApplySelfStatusEffectEffect(unit =>
-                        new StatBonusEffect(StatType.Power, 4, "AdrenalineSurge", StatModifier.BonusType.Racial)
+                        new StatBonusEffect(StatType.Power, 4, ActionIds.HelixAdrenalineSurge, StatModifier.BonusType.Racial)
                             { duration = unit.HasPassive(PassiveIds.HelixAdrenalineSurgeEnhanced) ? 4 : 3 })
                 },
                 attackType:     ActionDefinition.AttackType.None,
@@ -702,11 +702,11 @@ public static class ActionDatabase
                 {
                     new ApplySelfStatusEffectEffect(unit =>
                         new StatBonusEffect(StatType.Power, unit.HasPassive(PassiveIds.HelixAdrenalFrenzyGreater) ? 8 : 6,
-                            "AdrenalFrenzy_Power", StatModifier.BonusType.Racial)
+                            ActionIds.HelixAdrenalFrenzy, StatModifier.BonusType.Racial)
                             { duration = unit.HasPassive(PassiveIds.HelixAdrenalFrenzyGreater) ? 5 : 4 }),
                     new ApplySelfStatusEffectEffect(unit =>
                         new StatBonusEffect(StatType.Accuracy, unit.HasPassive(PassiveIds.HelixAdrenalFrenzyGreater) ? 2 : 1,
-                            "AdrenalFrenzy_Attack", StatModifier.BonusType.Racial)
+                            ActionIds.HelixAdrenalFrenzy, StatModifier.BonusType.Racial)
                             { duration = unit.HasPassive(PassiveIds.HelixAdrenalFrenzyGreater) ? 5 : 4 })
                 },
                 attackType:     ActionDefinition.AttackType.None,
@@ -777,7 +777,8 @@ public static class ActionDatabase
                 scalingStat:       StatType.MeleePower,
                 scalingMultiplier: 1f
             ) { usesPerCombatByUnit = unit =>
-                    Mathf.Max(1, (unit.sourceCharacterData != null ? unit.sourceCharacterData.level : 1) / 4) } },
+                    Mathf.Max(1, (unit.sourceCharacterData != null ? unit.sourceCharacterData.level : 1) / 4),
+                usesFormula = "1 per 4 character levels (minimum 1)" } }, //M33: {uses} where there's no character yet
             // ── HELIX WARRIOR — BERSERKER PATH ────────────────────────────────────────
 
             { ActionIds.HelixFrenziedStrike, new ActionDefinition(
@@ -813,9 +814,9 @@ public static class ActionDatabase
                 effects: new List<IActionEffect>
                 {
                     new ApplySelfStatusEffectEffect(unit =>
-                        new StatBonusEffect(StatType.MeleePower, 4, "BerserkApotheosis_Damage", StatModifier.BonusType.Morale) { isPersistent = true }),
+                        new StatBonusEffect(StatType.MeleePower, 4, ActionIds.HelixBerserkApotheosis, StatModifier.BonusType.Morale) { isPersistent = true }),
                     new ApplySelfStatusEffectEffect(unit =>
-                        new StatBonusEffect(StatType.Accuracy, 2, "BerserkApotheosis_Attack", StatModifier.BonusType.Morale) { isPersistent = true })
+                        new StatBonusEffect(StatType.Accuracy, 2, ActionIds.HelixBerserkApotheosis, StatModifier.BonusType.Morale) { isPersistent = true })
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false
@@ -832,9 +833,9 @@ public static class ActionDatabase
                 effects: new List<IActionEffect>
                 {
                     new ApplySelfStatusEffectEffect(unit =>
-                        new StatBonusEffect(StatType.MeleePower, 6, "ApexMutation_Berserker", StatModifier.BonusType.Morale) { isPersistent = true }),
+                        new StatBonusEffect(StatType.MeleePower, 6, ActionIds.HelixApexMutationBerserker, StatModifier.BonusType.Morale) { isPersistent = true }),
                     new ApplySelfStatusEffectEffect(unit =>
-                        new StatBonusEffect(StatType.Accuracy, 3, "ApexMutation_BerserkerAcc", StatModifier.BonusType.Morale) { isPersistent = true })
+                        new StatBonusEffect(StatType.Accuracy, 3, ActionIds.HelixApexMutationBerserker, StatModifier.BonusType.Morale) { isPersistent = true })
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false
@@ -909,9 +910,9 @@ public static class ActionDatabase
                 effects: new List<IActionEffect>
                 {
                     new ApplySelfStatusEffectEffect(unit =>
-                        new StatBonusEffect(StatType.Accuracy, 4, "PredatorApotheosis_Attack", StatModifier.BonusType.Morale)),
+                        new StatBonusEffect(StatType.Accuracy, 4, ActionIds.HelixPredatorApotheosis, StatModifier.BonusType.Morale)),
                     new ApplySelfStatusEffectEffect(unit =>
-                        new StatBonusEffect(StatType.MeleePower, 4, "PredatorApotheosis_Damage", StatModifier.BonusType.Morale))
+                        new StatBonusEffect(StatType.MeleePower, 4, ActionIds.HelixPredatorApotheosis, StatModifier.BonusType.Morale))
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false
@@ -928,9 +929,9 @@ public static class ActionDatabase
                 effects: new List<IActionEffect>
                 {
                     new ApplySelfStatusEffectEffect(unit =>
-                        new StatBonusEffect(StatType.Accuracy, 5, "ApexMutation_Apex", StatModifier.BonusType.Morale)),
+                        new StatBonusEffect(StatType.Accuracy, 5, ActionIds.HelixApexMutationApex, StatModifier.BonusType.Morale)),
                     new ApplySelfStatusEffectEffect(unit =>
-                        new StatBonusEffect(StatType.MoveSpeed, 2, "ApexMutation_ApexSpeed", StatModifier.BonusType.Morale))
+                        new StatBonusEffect(StatType.MoveSpeed, 2, ActionIds.HelixApexMutationApex, StatModifier.BonusType.Morale))
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false
@@ -951,7 +952,7 @@ public static class ActionDatabase
                     new ApplySelfStatusEffectEffect(unit =>
                         new DamageReductionEffect(6)),
                     new ApplySelfStatusEffectEffect(unit =>
-                        new StatBonusEffect(StatType.NaturalArmor, 3, "IronApotheosis_Armor", StatModifier.BonusType.Morale))
+                        new StatBonusEffect(StatType.NaturalArmor, 3, ActionIds.HelixIronApotheosis, StatModifier.BonusType.Morale))
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false
@@ -970,7 +971,7 @@ public static class ActionDatabase
                     new ApplySelfStatusEffectEffect(unit =>
                         new DamageReductionEffect(8)),
                     new ApplySelfStatusEffectEffect(unit =>
-                        new StatBonusEffect(StatType.NaturalArmor, 4, "ApexMutation_Iron", StatModifier.BonusType.Morale))
+                        new StatBonusEffect(StatType.NaturalArmor, 4, ActionIds.HelixApexMutationIron, StatModifier.BonusType.Morale))
                 },
                 attackType:     ActionDefinition.AttackType.None,
                 requiresLoS:    false
@@ -1645,6 +1646,12 @@ public static class ActionDatabase
                 attackType:     ActionDefinition.AttackType.None
             ) { usesPerCombat = 1 } },
         };
+
+    //M33: placeholder rules text from ActionTexts, once, after the definitions above are built (step 19b)
+    static ActionDatabase()
+    {
+        ActionTexts.Apply(Definitions);
+    }
 
     public static ActionDefinition Get(string id)
     {

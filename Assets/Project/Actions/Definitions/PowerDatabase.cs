@@ -219,7 +219,7 @@ public static class PowerDatabase
                 hasVariableDice: true
             )},
 
-            //Stub: Lesser Body Adjustment — heal 1d8, or +1 next Fort save vs poison/disease, or heal 1 ability damage. Full-round
+            //Stub: Lesser Body Adjustment — heal 1d8, or +1 next Resolve save vs poison/disease, or heal 1 ability damage. Full-round
             { PowerIds.LesserBodyAdjustment, new PsionicPowerDefinition(
                 actionId: PowerIds.LesserBodyAdjustment, targetType: TargetType.Self, requiresTarget: false, maxRange: 0,
                 consumesCategories: new List<ActionDefinition.ActionCategory>
@@ -361,7 +361,7 @@ public static class PowerDatabase
                 discipline:            PsionicDiscipline.Telepathy,
                 basePowerPointCost:    7,
                 keyAbility:            StatType.Presence,
-                saveType:              Unit.SaveType.Resolve,   //Fortitude negates
+                saveType:              Unit.SaveType.Resolve,   //Resolve negates
                 allowsPowerResistance: true,
                 rangeBand:             PsionicPowerDefinition.PowerRange.Close
             )},
@@ -959,6 +959,12 @@ public static class PowerDatabase
 
         };
 
+    //M33: placeholder rules text from PowerTexts, once, after the definitions above are built (step 19c)
+    static PowerDatabase()
+    {
+        PowerTexts.Apply(Definitions);
+    }
+
     public static PsionicPowerDefinition Get(string id)
     {
         if (Definitions.TryGetValue(id, out PsionicPowerDefinition power)) return power;
@@ -971,7 +977,7 @@ public static class PowerDatabase
 
     static int PowerPointCost(int level) => 2 * level - 1;
 
-    //Psychic Crush I–V (PF psychic 5–9): Will, then Fortitude. See PsychicCrushEffect
+    //Psychic Crush I–V (PF psychic 5–9): Focus, then Resolve. See PsychicCrushEffect
     static PsionicPowerDefinition PsychicCrush(string id, int tier)
     {
         int level = tier + 4;
@@ -1065,7 +1071,7 @@ public static class PowerDatabase
             category: ActionDefinition.ActionCategory.Swift,
             effects: new List<IActionEffect>
             {
-                new ApplySelfStatusEffectEffect(self => new ThoughtShieldEffect(tier,
+                new ApplySelfStatusEffectEffect(self => new ThoughtShieldEffect(id, tier,
                     tier >= 5 ? PsionicPowerDefinition.GetManifesterLevel(self) : 1))
             },
             requiresLoS: false,

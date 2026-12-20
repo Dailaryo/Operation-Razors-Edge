@@ -69,7 +69,7 @@ public class ConfirmScreen : LevelUpScreen
             {
                 var def = SkillDatabase.Definitions[kvp.Key.ToString()];
                 after.skillRanks.TryGetValue(kvp.Key, out int ranks);
-                AddItem($"{def.displayName} +{kvp.Value}   (ranks {ranks})", def.displayName, def.description);
+                AddItem($"{def.displayName} +{kvp.Value}   (ranks {ranks})", def.displayName, def.rulesText);
             }
         }
 
@@ -81,7 +81,7 @@ public class ConfirmScreen : LevelUpScreen
             {
                 var passive = PassiveDatabase.Get(id);
                 if (passive == null) continue;
-                AddItem($"{passive.displayName} ({passive.mutationCost} MP)", passive.displayName, passive.description);
+                AddItem($"{passive.displayName} ({passive.mutationCost} MP)", passive.displayName, passive.rulesText);
             }
         }
 
@@ -95,7 +95,7 @@ public class ConfirmScreen : LevelUpScreen
             {
                 var option = FindOption(optionId, out var node);
                 if (option == null) continue;
-                AddItem($"{node.displayName}: {option.displayName}", option.displayName, option.description);
+                AddItem($"{node.displayName}: {option.displayName}", option.displayName, option.rulesText);
             }
 
             if (carried > 0)
@@ -145,7 +145,7 @@ public class ConfirmScreen : LevelUpScreen
     {
         var feat = FeatDatabase.Get(featId);
         if (feat == null) return;
-        AddItem(feat.displayName + (note != null ? $"   ({note})" : ""), feat.displayName, feat.description);
+        AddItem(feat.displayName + (note != null ? $"   ({note})" : ""), feat.displayName, feat.rulesText);
     }
 
     void AddHeader(string text)

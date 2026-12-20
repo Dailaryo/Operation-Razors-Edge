@@ -76,7 +76,7 @@ public static class SkillCheckDatabase
                 checkId     = SkillCheckIds.SystemOverrideOpposed,
                 skill       = SkillType.ComputerUse,
                 checkMode   = SkillCheckDefinition.CheckMode.Opposed,
-                description = "ComputerUse vs. Focus Save",
+                description = "Computer Use vs. Focus Save",
                 tiers = new List<SkillCheckTier>
                 {
                     new SkillCheckTier { tier = 0, minimumTotal = 0 },

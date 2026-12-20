@@ -491,28 +491,37 @@ public class CharacterData
 
     public int GetAttributeScore(StatType attribute)
     {
-        int base_ = 0;
+        GetAttributeScoreParts(attribute, out int baseScore, out int species);
+        return baseScore + species;
+    }
+
+    //A core attribute score's parts (M33 breakdowns): the base score (level-up increases included) and the species
+    //modifier. Species modifiers are part of the score; pregen and creation values are stored before them
+    public void GetAttributeScoreParts(StatType attribute, out int baseScore, out int species)
+    {
         switch (attribute)
         {
-            case StatType.Power: base_ = power; break;
-            case StatType.Agility: base_ = agility; break;
-            case StatType.Endurance: base_ = endurance; break;
-            case StatType.Cognition: base_ = cognition; break;
-            case StatType.Insight: base_ = insight; break;
-            case StatType.Presence: base_ = presence; break;
+            case StatType.Power: baseScore = power; break;
+            case StatType.Agility: baseScore = agility; break;
+            case StatType.Endurance: baseScore = endurance; break;
+            case StatType.Cognition: baseScore = cognition; break;
+            case StatType.Insight: baseScore = insight; break;
+            case StatType.Presence: baseScore = presence; break;
+            default: baseScore = 0; break;
         }
-        abilityScoreIncreases.TryGetValue(attribute, out int asi);
 
-        //Species modifiers are part of the score; pregen and creation values are stored before them
-        int racial = 0;
+        //Level-up ability increases are stored apart from the base score (respec clears and replays them, saves keep
+        //them as their own list), but for the player they raise the base score itself, so they count as part of it
+        abilityScoreIncreases.TryGetValue(attribute, out int increases);
+        baseScore += increases;
+
+        species = 0;
         if (!string.IsNullOrEmpty(speciesId))
         {
-            var species = SpeciesDatabase.Get(speciesId);
-            if (species != null)
-                racial = species.GetAttributeBonus(attribute, speciesBonusAttribute);
+            var def = SpeciesDatabase.Get(speciesId);
+            if (def != null)
+                species = def.GetAttributeBonus(attribute, speciesBonusAttribute);
         }
-
-        return base_ + racial + asi;
     }
 
     public void ResetToLevelOne()

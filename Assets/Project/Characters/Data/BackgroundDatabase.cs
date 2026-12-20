@@ -9,7 +9,8 @@ public static class BackgroundDatabase
             { BackgroundIds.Academic, new BackgroundDefinition(
                 backgroundId: BackgroundIds.Academic,
                 displayName: "Academic",
-                description: "Implanted memories drawn from years of institutional research and technical study. " +
+                rulesText:  "Class skills: [[skill:ComputerUse]], [[skill:Investigate]] and [[skill:Knowledge]].", //M33 placeholder (step 19)
+                flavor: "Implanted memories drawn from years of institutional research and technical study. " +
                              "Academics apply theoretical knowledge under pressure and excel at synthesizing " +
                              "information from disparate sources.",
                 bonusClassSkills: new List<SkillType>
@@ -23,7 +24,8 @@ public static class BackgroundDatabase
             { BackgroundIds.Gladiator, new BackgroundDefinition(
                 backgroundId: BackgroundIds.Gladiator,
                 displayName:  "Gladiator",
-                description:  "Implanted memory construct encoding the skills, reflexes, and psychological conditioning of an " +
+                rulesText:  $"Bonus feat (choose one): [[{FeatIds.Brawl}]] or [[{FeatIds.CombatMartialArts}]]. Class skill (choose one): [[skill:Intimidate]], [[skill:Athletics]] or [[skill:SenseMotive]].", //M33 placeholder (step 19)
+                flavor:  "Implanted memory construct encoding the skills, reflexes, and psychological conditioning of an " +
                               "arena fighter. The implant provides muscle memory and confidence; the reality-check comes from " +
                               "first contact.",
                 bonusFeatIds: new List<string>
@@ -42,7 +44,8 @@ public static class BackgroundDatabase
             { BackgroundIds.Criminal, new BackgroundDefinition(
                 backgroundId: BackgroundIds.Criminal,
                 displayName:  "Criminal",
-                description:  "Implanted memory construct encoding the operational habits, reflexes, and tradecraft of a " +
+                rulesText:  $"Bonus feat: [[{FeatIds.PersonalFirearmsProficiency}]]. Class skills (choose two): [[skill:Stealth]], [[skill:DisableDevice]], [[skill:Bluff]] or [[skill:Knowledge]].", //M33 placeholder (step 19)
+                flavor:  "Implanted memory construct encoding the operational habits, reflexes, and tradecraft of a " +
                               "career criminal. The instincts are genuine; the history is fabricated. Covers larceny, " +
                               "surveillance evasion, and the baseline social engineering that keeps you out of custody.",
                 bonusFeatIds: new List<string>
@@ -61,7 +64,8 @@ public static class BackgroundDatabase
             { BackgroundIds.Military, new BackgroundDefinition(
                 backgroundId: BackgroundIds.Military,
                 displayName:  "Military",
-                description:  "Implanted memory construct encoding the training, tactical vocabulary, and chain-of-command " +
+                rulesText:  $"Bonus feat (choose one): [[{FeatIds.Brawl}]], [[{FeatIds.CombatMartialArts}]], [[{FeatIds.ArmorProficiencyLight}]] or [[{FeatIds.PersonalFirearmsProficiency}]]. Class skills (choose two): [[skill:Athletics]], [[skill:Demolitions]], [[skill:Stealth]], [[skill:Knowledge]], [[skill:Navigate]] or [[skill:Survival]].", //M33 placeholder (step 19)
+                flavor:  "Implanted memory construct encoding the training, tactical vocabulary, and chain-of-command " +
                               "instincts of a career soldier. The discipline is genuine; the service record is fabricated. " +
                               "Unit-cohesion reflexes emerged from the implant as a side effect — whether by design or " +
                               "accident depends on who built it.",
@@ -86,7 +90,8 @@ public static class BackgroundDatabase
             { BackgroundIds.Doctor, new BackgroundDefinition(
                 backgroundId: BackgroundIds.Doctor,
                 displayName:  "Doctor",
-                description:  "Implanted memory construct encoding the expertise, reflexes, and clinical judgment of a " +
+                rulesText:  "Class skills (choose two): [[skill:ComputerUse]], [[skill:Knowledge]], [[skill:Investigate]] or [[skill:TreatInjury]].", //M33 placeholder (step 19)
+                flavor:  "Implanted memory construct encoding the expertise, reflexes, and clinical judgment of a " +
                               "practicing physician. The medical skills are genuine and deeply integrated. " +
                               "The residency, the patients, the years of training — fabricated.",
                 bonusClassSkills: new List<SkillType>
@@ -101,14 +106,15 @@ public static class BackgroundDatabase
             { BackgroundIds.Psychic, new BackgroundDefinition(
                 backgroundId: BackgroundIds.Psychic,
                 displayName:  "Psychic",
-                description:  "Implanted memory construct encoding the perceptual habits, social fluency, and reflexive " +
+                rulesText:  $"Bonus feat: [[{FeatIds.IronFocus}]] (Wild Talent is not available yet). Class skills (choose two): [[skill:Bluff]], [[skill:Diplomacy]], [[skill:Intimidate]], [[skill:Knowledge]] or [[skill:SenseMotive]].", //M33 placeholder (step 19)
+                flavor:     "Implanted memory construct encoding the perceptual habits, social fluency, and reflexive " +
                               "people-reading of someone who has lived on the edge of social legitimacy. Whether the original " +
                               "memories hold genuine psionic ability or a skilled performance of it is rarely clear, even to " +
-                              "the bearer. Wealth bonus +2.",
+                              "the bearer.",
                 bonusFeatIds: new List<string>
                 {
                     FeatIds.WildTalent, //Deferred: no FeatDefinition yet. Do not select until Wild Talent is authored
-                    FeatIds.IronWill
+                    FeatIds.IronFocus
                 },
                 bonusClassSkills: new List<SkillType>
                 {

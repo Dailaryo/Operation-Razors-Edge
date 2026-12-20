@@ -158,17 +158,23 @@ public class CharacterCreationUIController : MonoBehaviour
         RefreshNavigation();
     }
 
-    //Shared description pane, as in the level-up session (null title clears it)
-    //Shared description pane, as in the level-up session (null title clears it). Every new description starts at the top
-    public void ShowDescription(string titleText, string description)
+    //Shared description pane, as in the level-up session (null title clears it). Every new description starts at the top.
+    //M33: there's no character yet, so ownerId's rules text tokens show their formulas; [[id]] links open tooltips
+    public void ShowDescription(string titleText, string description, string ownerId = null)
     {
         if (descriptionTitleText != null)
             descriptionTitleText.text = titleText ?? "";
 
         if (descriptionBodyText != null)
-            descriptionBodyText.text = titleText == null
-                ? ""
+        {
+            string body = titleText == null ? ""
                 : (string.IsNullOrWhiteSpace(description) ? "Description pending" : description);
+            if (ownerId != null) body = RulesText.Fill(ownerId, body, null);
+            body += TooltipLayouts.FlavorFor(ownerId); //M33: flavor under the rules (step 18)
+
+            descriptionBodyText.text = DefinitionLinks.Apply(body);
+            TooltipLinkSource.Enable(descriptionBodyText, null);
+        }
 
         if (descriptionScroll != null)
             descriptionScroll.verticalNormalizedPosition = 1f;

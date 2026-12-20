@@ -36,7 +36,7 @@ public class ApplyContextStatusEffect : IActionEffect
                 ? $"{effect.duration} rounds ({baseDuration} +1: no actions left this round)"
                 : $"{baseDuration} rounds";
 
-            CombatLog.Add($"{ctx.finalTarget.unitName}: {ActionDefinition.FormatActionName(applied.effectName)} " +
+            CombatLog.Add($"{ctx.finalTarget.unitName}: {applied.DisplayName} " +
                           $"for {rounds}{(ctx.isMaximized ? " (maximized)" : "")}.");
         }
     }

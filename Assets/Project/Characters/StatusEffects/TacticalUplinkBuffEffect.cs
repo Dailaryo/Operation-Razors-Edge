@@ -14,7 +14,7 @@ public class TacticalUplinkBuffEffect : StatusEffect
     {
         return new List<StatModifier>
         {
-            new StatModifier(StatType.Accuracy, bonus, 1f, "TacticalUplink",
+            new StatModifier(StatType.Accuracy, bonus, 1f, StatusEffectIds.TacticalUplink,
                 StatModifier.BonusType.Equipment)
         };
     }

@@ -34,7 +34,7 @@ public static class FeatIds
     public const string BlindFight = "BlindFight";
 
     //Passive Feats
-    public const string IronWill = "IronWill";
+    public const string IronFocus = "IronFocus";
     public const string Toughness = "Toughness";
     public const string ImprovedDamageThreshold = "ImprovedDamageThreshold";
     public const string FrightfulPresence       = "FrightfulPresence";
@@ -99,12 +99,12 @@ public static class FeatIds
     public const string ElusiveTarget = "ElusiveTarget";
     public const string ExoticFirearmsProficiency = "ExoticFirearmsProficiency";
     public const string ExoticMeleeWeaponProficiency = "ExoticMeleeWeaponProficiency";
-    public const string GreatFortitude = "GreatFortitude";
+    public const string GreatResolve = "GreatResolve";
     public const string ImprovedCombatThrow = "ImprovedCombatThrow";
     public const string ImprovedDisarm = "ImprovedDisarm";
     public const string ImprovedTrip = "ImprovedTrip";
     public const string ImprovedTwoWeaponFighting = "ImprovedTwoWeaponFighting";
-    public const string LightningReflexes = "LightningReflexes";
+    public const string LightningResponse = "LightningResponse";
     public const string Mobility = "Mobility";
     public const string NervePinch = "NervePinch";
     public const string Nimble = "Nimble";

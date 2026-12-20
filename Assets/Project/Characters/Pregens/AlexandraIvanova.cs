@@ -52,7 +52,7 @@ public static class AlexandraIvanova
         route[1].feats.Add(FeatIds.Cybertaker);
         route[4].feats.Add(FeatIds.PointBlankShot);       // prerequisite for Precise Shot
         route[5].feats.Add(FeatIds.SensorLink);           // class
-        route[7].feats.Add(FeatIds.IronWill);
+        route[7].feats.Add(FeatIds.IronFocus);
         route[10].feats.Add(FeatIds.OverwatchSpecialist);
         route[10].feats.Add(FeatIds.CyberneticMastery);   // class
         route[13].feats.Add(FeatIds.Studious);

@@ -46,6 +46,7 @@ public class ClassScreen : LevelUpScreen
             var captured = classDef;
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(() => session.SelectClass(captured.classId));
+            TooltipTrigger.Attach(button, "def:" + captured.classId, session.PreviewUnit); //M33
         }
 
         if (string.IsNullOrEmpty(session.ChosenClassId)) return;
@@ -124,7 +125,7 @@ public class ClassScreen : LevelUpScreen
         int newLevel = session.NewLevel;
         var sb = new StringBuilder();
 
-        sb.AppendLine(string.IsNullOrWhiteSpace(classDef.description) ? "Description pending" : classDef.description);
+        sb.AppendLine(string.IsNullOrWhiteSpace(classDef.rulesText) ? "Description pending" : classDef.rulesText);
         sb.AppendLine();
 
         //This class level
@@ -175,7 +176,7 @@ public class ClassScreen : LevelUpScreen
         if (classLevel < 10 && classLevel + levelsLeft >= 10)
             sb.AppendLine($"Path at {classDef.displayName} 10");
         if (classLevel < 20 && classLevel + levelsLeft >= 20)
-            sb.AppendLine($"Apotheosis at {classDef.displayName} 20");
+            sb.AppendLine($"Apotheosis at {classDef.displayName} 20: {ApotheosisLinks(character, classDef)}");
 
         //D5: one factual line for each Apotheosis this pick puts out of reach (no warning)
         foreach (var otherId in character.GetClassesInOrder())
@@ -193,6 +194,25 @@ public class ClassScreen : LevelUpScreen
         }
 
         return sb.ToString();
+    }
+
+    //M33: each path's Apotheosis as a link (the pane fills [[id]]), or only the taken path's once one is chosen.
+    //A path without one yet shows "pending"
+    static string ApotheosisLinks(CharacterData character, ClassDefinition classDef)
+    {
+        bool pathTaken = false;
+        foreach (var pathId in classDef.apotheosisIds.Keys)
+            if (character.takenChoiceOptionIds.Contains(pathId)) pathTaken = true;
+
+        var parts = new List<string>();
+        foreach (var kvp in classDef.apotheosisIds)
+        {
+            if (pathTaken && !character.takenChoiceOptionIds.Contains(kvp.Key)) continue;
+
+            string apotheosis = kvp.Value != null ? $"[[{kvp.Value}]]" : "pending";
+            parts.Add($"{SourceNames.Get(kvp.Key)}: {apotheosis}");
+        }
+        return parts.Count > 0 ? string.Join(", ", parts) : "pending";
     }
 
     //Level table entries at this class level: actions, passives, class choices and items (path-gated ones on the taken path)

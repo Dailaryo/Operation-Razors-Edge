@@ -9,6 +9,7 @@ public class InertialBarrierEffect : DamageReductionEffect
     public InertialBarrierEffect(int capacity) : base(10)
     {
         effectName = "InertialBarrier";
+        sourceId = PowerIds.InertialBarrier; //M33: the base constructor named it Damage reduction (step 19d)
         remaining = capacity;
         lastsUntilHub = true;
     }

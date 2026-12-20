@@ -1,7 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-public class PowerSaveGateEffect : IActionEffect
+public class PowerSaveGateEffect : IActionEffect, IRulesTextSource
 {
     private List<IActionEffect> onAffected;
     private List<IActionEffect> onSaved;
@@ -27,5 +27,12 @@ public class PowerSaveGateEffect : IActionEffect
                 foreach (var effect in onSaved) effect.Execute(ctx, resolver);
                 break;
         }
+    }
+
+    //M33: tokens from the effects behind the save ({damage} in Inflict Pain, Recall Death's damage on a save)
+    public void AddRulesValues(RulesValues values)
+    {
+        values.AddFrom(onAffected);
+        values.AddFrom(onSaved);
     }
 }

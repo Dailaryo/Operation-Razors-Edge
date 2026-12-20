@@ -7,8 +7,9 @@ using UnityEngine;
 //Improved Knockout Punch (d20 Modern Knockout Punch): an unarmed melee hit on a flat-footed target is an automatic
 //  critical hit: damage dice and the Power modifier count twice, other bonuses once.
 //DEFERRED: creatures immune to critical hits / stunning (needs creature types)
-public class KnockoutPunchEffect : StatusEffect
+public class KnockoutPunchEffect : StatusEffect, IRulesTextSource
 {
+    private const StatType DcAbility = StatType.Insight;
     private bool improved;
 
     public KnockoutPunchEffect(bool improved)
@@ -59,7 +60,8 @@ public class KnockoutPunchEffect : StatusEffect
         var save = target.RollSave(Unit.SaveType.Resolve);
         bool saved = save >= dc;
 
-        CombatLog.Add($"{target.unitName} Resolve save vs Knockout Punch: {save} vs DC {dc} — {(saved ? "Saved" : "Failed")}");
+        CombatLog.Add($"{target.unitName} Resolve save vs Knockout Punch: {save} vs DC {dc} — {(saved ? "Saved" : "Failed")}",
+                      save.Record(dc, StatBreakdowns.CharacterLevelDC(ctx.attacker, DcAbility, "Knockout Punch DC")));
         if (saved) return;
 
         var applied = target.AddEffect(new StunnedEffect(1));
@@ -69,7 +71,12 @@ public class KnockoutPunchEffect : StatusEffect
 
     public static int GetSaveDC(Unit attacker)
     {
-        int level = attacker.sourceCharacterData != null ? attacker.sourceCharacterData.level : 1;
-        return 10 + level / 2 + attacker.GetModifier(StatType.Insight);
+        return attacker.GetCharacterLevelDC(DcAbility);
+    }
+
+    //M33: {dc} in the feat's rules text, from the same ability GetSaveDC uses
+    public void AddRulesValues(RulesValues values)
+    {
+        values.AddCharacterLevelDC("dc", DcAbility, "Knockout Punch DC");
     }
 }

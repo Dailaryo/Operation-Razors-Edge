@@ -158,6 +158,10 @@ public class CombatUIController : MonoBehaviour
 
     public void RefreshActionBar(Unit unit)
     {
+        //M33: action bar tooltips need this controller's CombatManager (setting it again each refresh is harmless)
+        if (TooltipService.Instance != null)
+            TooltipService.Instance.RegisterProvider("action", ActionTooltip);
+
         //A new unit's turn opens on Basic; refreshes for the same unit keep the open tab
         if (unit != actionBarUnit)
         {
@@ -198,12 +202,8 @@ public class CombatUIController : MonoBehaviour
             foreach (var pool in GetCombatPools(unit))
                 AddResourceInfo(unit, pool);
 
-        //PP and free 0-level uses already committed by this unit's planned powers this round (powers it can't afford grey out)
-        int committedPP = 0, committedFreeUses = 0;
-        if (unit.powerPoints != null)
-            ActionValidator.GetCommittedPowerPoints(unit, combat.GetPlannedActions(unit), null,
-                out committedPP, out committedFreeUses);
-        var noAugments = new List<PsionicPowerDefinition.AugmentationOption>();
+        //This unit's planned actions this round: what they commit (PP, resources, moves) decides what's still available
+        var planned = combat.GetPlannedActions(unit);
 
         foreach (var action in allActions)
         {
@@ -230,7 +230,8 @@ public class CombatUIController : MonoBehaviour
             string usesSuffix = maxUses > 0 ? $" {maxUses - unit.GetCombatUses(action)}/{maxUses}" : "";
             ui.label.text = label + ResourceSuffix(unit, action) + usesSuffix;
 
-            if (unit.IsActionAvailable(action))
+            string reason = ActionAvailability.GetUnavailableReason(unit, action, planned, maximizeOn);
+            if (reason == null)
             {
                 ui.cooldownText.text = "";
                 button.interactable = true;
@@ -242,31 +243,10 @@ public class CombatUIController : MonoBehaviour
                 button.interactable = false;
             }
 
-            //Powers: greyed out when the PP left after this round's planned powers can't pay for it
-            //(same check ActionValidator runs: PP, manifestation limit, material credits)
-            if (action is PsionicPowerDefinition affordPower && button.interactable &&
-                !AugmentationProcessor.Validate(unit, affordPower, noAugments, committedPP, committedFreeUses).isValid)
-            {
-                ui.cooldownText.text = "-";
-                button.interactable = false;
-            }
-
-            //Maximize Power armed: only powers it affects, and that she can still afford with +6 PP, stay usable
-            if (maximizeOn && action is PsionicPowerDefinition power && button.interactable &&
-                !combat.CanMaximize(unit, power))
-            {
-                ui.cooldownText.text = "-";
-                button.interactable = false;
-            }
-
-            //Brutal Strike: greyed out until a move of 2+ tiles is planned this round
-            if (action.actionID == ActionIds.BrutalStrike && button.interactable &&
-                ActionValidator.GetPlannedMoveDistance(unit, combat.GetPlannedActions(unit), null)
-                    < ActionValidator.BrutalStrikeMinMoveTiles)
-            {
-                ui.cooldownText.text = "-";
-                button.interactable = false;
-            }
+            //M33: hovering shows the description and, when greyed out, why
+            var trigger = btnObj.GetComponent<TooltipTrigger>();
+            if (trigger == null) trigger = btnObj.AddComponent<TooltipTrigger>();
+            trigger.SetRequest("action:" + action.actionID, unit);
 
             var captured = action;
             button.onClick.AddListener(() => inputHandler.SelectAction(captured));
@@ -275,6 +255,25 @@ public class CombatUIController : MonoBehaviour
         //Start at the top of the list whenever it is rebuilt
         if (actionScrollRect != null)
             actionScrollRect.verticalNormalizedPosition = 1f;
+    }
+
+    //M33: action bar tooltip ("action:<actionID>", context = the unit): the description, with the reason the action
+    //is unavailable on top when it is. Built when the tooltip opens, from the same check that greys the button
+    TooltipContent ActionTooltip(TooltipRequest request)
+    {
+        if (!(request.context is Unit unit)) return null;
+
+        string id = request.Argument;
+        var content = DefinitionLinks.Provide(new TooltipRequest("def:" + id, unit));
+        if (content == null) return null;
+
+        var action = unit.GetAllActions().Find(a => a.actionID == id);
+        string reason = action == null ? null
+            : ActionAvailability.GetUnavailableReason(unit, action, combat.GetPlannedActions(unit), combat.IsMaximizeArmed(unit));
+
+        if (reason != null)
+            content.body = $"<color={TooltipLayouts.WarningColor}>{reason}</color>\n\n{content.body}";
+        return content;
     }
 
     //Powers = psionic powers; basic = universal actions plus Ranged Attack; Abilities = class, feat, species and item actions

@@ -85,9 +85,10 @@ public class ClassFeaturesScreen : LevelUpScreen
             else
                 row.pickButton.onClick.AddListener(() => AddPick(session, passiveId));
 
-            string description = feature.description + $"\n\nCost: {feature.mutationCost} {pointsName}"; //TEMP: Needs generalization during sourcebook class passes
+            string description = feature.rulesText + $"\n\nCost: {feature.mutationCost} {pointsName}"; //TEMP: Needs generalization during sourcebook class passes
             row.nameButton.onClick.RemoveAllListeners();
-            row.nameButton.onClick.AddListener(() => session.ShowDescription(feature.displayName, description));
+            row.nameButton.onClick.AddListener(() => session.ShowDescription(feature.displayName, description, passiveId));
+            TooltipTrigger.Attach(row.nameButton, "def:" + passiveId, session.PreviewUnit); //M33
         }
     }
 

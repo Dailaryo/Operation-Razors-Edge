@@ -236,7 +236,8 @@ public class PowersScreen : LevelUpScreen
 
         string description = Describe(power);
         row.nameButton.onClick.RemoveAllListeners();
-        row.nameButton.onClick.AddListener(() => session.ShowDescription(power.DisplayName, description));
+        row.nameButton.onClick.AddListener(() => session.ShowDescription(power.DisplayName, description, power.actionID));
+        TooltipTrigger.Attach(row.nameButton, "def:" + power.actionID, session.PreviewUnit); //M33
     }
 
     FeatRow SpawnRow()
@@ -301,7 +302,7 @@ public class PowersScreen : LevelUpScreen
     //so missing entries stay easy to spot, D5), then its stats. Shared with the Confirm screen
     public static string Describe(PsionicPowerDefinition power)
     {
-        string authored = string.IsNullOrWhiteSpace(power.description) ? "Description pending" : power.description;
+        string authored = string.IsNullOrWhiteSpace(power.rulesText) ? "Description pending" : power.rulesText;
         return authored + "\n\n" + BuildStats(power);
     }
 

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 //For a class action that works "as" a power (Empath Group Suggestion = Suggestion): rolls that power's immunity,
 //power resistance and save against ctx.finalTarget. Inner effects run only on a failed save (or no save).
 //The power's DC, save type and descriptors apply; the action itself still costs no PP
-public class SaveAsPowerEffect : IActionEffect
+public class SaveAsPowerEffect : IActionEffect, IRulesTextSource
 {
     private string powerId;
     private List<IActionEffect> onAffected;
@@ -31,4 +31,7 @@ public class SaveAsPowerEffect : IActionEffect
         if (outcome == PsionicSaveOutcome.Failed || outcome == PsionicSaveOutcome.NoSave)
             foreach ( var effect in onAffected ) effect.Execute(ctx, resolver);
     }
+
+    //M33: tokens from the effects behind the save
+    public void AddRulesValues(RulesValues values) => values.AddFrom(onAffected);
 }

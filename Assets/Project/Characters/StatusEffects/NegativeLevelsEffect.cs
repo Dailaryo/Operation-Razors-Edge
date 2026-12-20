@@ -11,7 +11,7 @@ public class NegativeLevelsEffect : StatusEffect
 
     private static readonly StatType[] Penalized =
     {
-        StatType.Accuracy, StatType.Fortitude, StatType.Evasion, StatType.Willpower,
+        StatType.Accuracy, StatType.Resolve, StatType.Response, StatType.Focus,
         StatType.SkillAthletics, StatType.SkillAcrobatics, StatType.SkillStealth, StatType.SkillPerception,
         StatType.SkillComputerUse, StatType.SkillDemolitions, StatType.SkillDisableDevice, StatType.SkillRepair,
         StatType.SkillNavigate, StatType.SkillKnowledge, StatType.SkillInvestigate, StatType.SkillXenology,
@@ -59,9 +59,9 @@ public class NegativeLevelsEffect : StatusEffect
     {
         var mods = new List<StatModifier>();
         foreach (var stat in Penalized)
-            mods.Add(new StatModifier(stat, -levels, 1f, "NegativeLevels", StatModifier.BonusType.Untyped));
+            mods.Add(new StatModifier(stat, -levels, 1f, StatusEffectIds.NegativeLevels, StatModifier.BonusType.Untyped));
 
-        mods.Add(new StatModifier(StatType.MaxHP, -5 * levels, 1f, "NegativeLevels", StatModifier.BonusType.Untyped));
+        mods.Add(new StatModifier(StatType.MaxHP, -5 * levels, 1f, StatusEffectIds.NegativeLevels, StatModifier.BonusType.Untyped));
         return mods;
     }
 

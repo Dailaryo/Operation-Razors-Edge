@@ -421,6 +421,7 @@ public static class TechnosavantClass
             displayName: "Cybernetic Power",
             regenMode: ResourceDefinition.RegenMode.FullOnCombatStart,
             baseMax: 4);
+        def.resource.rulesText = "Spent by Technosavant cybernetic actions; some actions restore it. Starts full at the start of each combat and doesn't refill on its own."; //M33 placeholder (step 19)
 
         // Bonus feats (d20 Future Technosavant list; alien weapon, crafting, surgery and vehicle feats dropped)
         // Adapted: project tech feats and the Smart-hero Studious/Educated line added
@@ -436,6 +437,14 @@ public static class TechnosavantClass
         {
             { ChoiceNodeIds.TechnosavantVanguard, new List<string> { FeatIds.OverwatchSpecialist } },
         };
+
+        def.apotheosisIds = new Dictionary<string, string>
+        {
+            { ChoiceNodeIds.TechnosavantIronclad, PassiveIds.IronApotheosis },
+            { ChoiceNodeIds.TechnosavantGhostProtocol, PassiveIds.GhostApotheosis },
+            { ChoiceNodeIds.TechnosavantVanguard, PassiveIds.VanguardApotheosis },
+        };
+        def.rulesText = $"Cybernetic specialist whose implants run on [[{ResourceIds.CyberneticPower}]]. d6 hit die, ¾ base attack bonus, good Resolve saves. Level-10 path: Ironclad, Ghost Protocol or Vanguard."; //M33 placeholder (step 19)
 
         return def;
     }

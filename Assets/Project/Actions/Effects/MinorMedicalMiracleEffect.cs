@@ -3,7 +3,7 @@ using UnityEngine;
 public class MinorMedicalMiracleEffect : IActionEffect
 {
     private const int DC           = 30;
-    private const int FortDC       = 15;
+    private const int ResolveDC    = 15;
     private const int RoundWindow  = 3;
 
     public void Execute(ActionContext ctx, CombatResolver resolver)
@@ -65,18 +65,15 @@ public class MinorMedicalMiracleEffect : IActionEffect
                 }
 
                 CombatLog.Add($"{ctx.attacker.unitName} succeeds the Minor Medical Miracle check " +
-                              $"({result.total} vs DC {DC})! {ctx.finalTarget.unitName} must make a Fortitude save...");
+                              $"({result.total} vs DC {DC})! {ctx.finalTarget.unitName} must make a Resolve save...");
 
-                // Target makes Fortitude save DC 15
-                int fortRoll  = Random.Range(1, 21);
-                int fortTotal = fortRoll + ctx.finalTarget.GetDerivedStat(StatType.Fortitude);
+                //M33: the target makes a Resolve save, DC 15 (natural 20 and 1 apply), with its roll record
+                var resolveSave = ctx.finalTarget.RollSave(Unit.SaveType.Resolve);
+                CombatLog.Add($"{ctx.finalTarget.unitName} Resolve save: {resolveSave} vs DC {ResolveDC}.", resolveSave.Record(ResolveDC));
 
-                CombatLog.Add($"{ctx.finalTarget.unitName} Fortitude save: {fortRoll} + " +
-                              $"{ctx.finalTarget.GetDerivedStat(StatType.Fortitude)} = {fortTotal} vs DC {FortDC}.");
-
-                if (fortTotal < FortDC)
+                if (resolveSave < ResolveDC)
                 {
-                    CombatLog.Add($"{ctx.finalTarget.unitName} fails the Fortitude save — remains dead.");
+                    CombatLog.Add($"{ctx.finalTarget.unitName} fails the Resolve save — remains dead.");
                     return;
                 }
 

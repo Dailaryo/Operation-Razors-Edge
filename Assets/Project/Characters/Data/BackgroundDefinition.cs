@@ -6,7 +6,8 @@ public class BackgroundDefinition
     //Identity
     public string backgroundId;
     public string displayName;
-    public string description;
+    public string rulesText;
+    public string flavorText; //M33: optional flavor, shown under the rules text in a different style
 
     //Bonus feats granted at creation
     public List<string> bonusFeatIds;
@@ -25,16 +26,18 @@ public class BackgroundDefinition
     public BackgroundDefinition(
         string backgroundId,
         string displayName,
-        string description,
+        string rulesText,
         List<string> bonusFeatIds = null,
         List<SkillType> bonusClassSkills = null,
         int bonusSkillChoices = -1,
         List<StatModifier> statBonuses = null,
-        IEffectSource effectSource = null)
+        IEffectSource effectSource = null,
+        string flavor = null) //M33: flavor text (step 18)
     {
         this.backgroundId = backgroundId;
         this.displayName = displayName;
-        this.description = description;
+        this.rulesText = rulesText;
+        this.flavorText = flavor;
         this.bonusFeatIds = bonusFeatIds ?? new List<string>();
         this.bonusClassSkills = bonusClassSkills ?? new List<SkillType>();
         this.bonusSkillChoices = bonusSkillChoices < 0

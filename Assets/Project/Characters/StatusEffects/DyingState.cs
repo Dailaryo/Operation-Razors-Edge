@@ -54,13 +54,13 @@ public class DyingState : StatusEffect
 
         if (total >= 20)
         {
-            CombatLog.Add($"{unit.unitName} stabilizes naturally (Resolve {total} vs DC 20).");
+            CombatLog.Add($"{unit.unitName} stabilizes naturally (Resolve {total} vs DC 20).", total.Record(20));
             unit.RemoveEffect<DyingState>();
             unit.AddEffect(new StabilizedState());
         }
         else
         {
-            CombatLog.Add($"{unit.unitName} fails to stabilize (Resolve {total} vs DC 20).");
+            CombatLog.Add($"{unit.unitName} fails to stabilize (Resolve {total} vs DC 20).", total.Record(20));
         }
     }
 

@@ -14,7 +14,7 @@ public class OverchargeEffect : StatusEffect
     {
         return new List<StatModifier>
         {
-            new StatModifier(StatType.Accuracy, bonus, 1f, "Overcharge", StatModifier.BonusType.Untyped)
+            new StatModifier(StatType.Accuracy, bonus, 1f, ActionIds.Overcharge, StatModifier.BonusType.Untyped)
         };
     }
 

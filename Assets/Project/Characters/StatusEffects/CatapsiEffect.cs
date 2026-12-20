@@ -1,7 +1,7 @@
 using UnityEngine;
 
 //Catapsi field around its manifester (100 ft = 20 tiles). Opposing manifesters inside it:
-//  - paid manifestations: PR, then a Will save; on a failure the PP cost doubles
+//  - paid manifestations: PR, then a Focus save; on a failure the PP cost doubles
 //  - free 0-level manifestations take their full round (enforced at planning)
 //Lasts 1 minute/level. Overlapping fields cancel (CatapsiActionEffect).
 public class CatapsiEffect : StatusEffect
@@ -48,7 +48,7 @@ public class CatapsiEffect : StatusEffect
         bool saved = natural == 20 || (natural != 1 && total >= saveDC);
 
         CombatLog.Add($"{manifester.unitName} manifests inside {owner.unitName}'s catapsi field: " +
-                      $"{total} vs DC {saveDC} — {(saved ? "resisted" : "cost doubled")}");
+                      $"{total} vs DC {saveDC} — {(saved ? "resisted" : "cost doubled")}", total.Record(saveDC));
         return !saved;
     }
 

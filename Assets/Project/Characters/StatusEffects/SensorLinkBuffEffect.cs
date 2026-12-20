@@ -21,7 +21,7 @@ public class SensorLinkBuffEffect : StatusEffect
 
         return new List<StatModifier>
         {
-            new StatModifier(StatType.SkillPerception, bonus, 1f, "SensorLink",
+            new StatModifier(StatType.SkillPerception, bonus, 1f, FeatIds.SensorLink,
                 StatModifier.BonusType.Competence)
         };
     }

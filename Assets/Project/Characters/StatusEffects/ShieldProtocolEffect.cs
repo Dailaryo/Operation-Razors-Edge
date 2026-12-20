@@ -9,9 +9,9 @@ public class ShieldProtocolEffect : StatusEffect
     {
         return new List<StatModifier>
         {
-            new StatModifier(StatType.Evasion,   2, 1f, "ShieldProtocol", StatModifier.BonusType.Equipment),
-            new StatModifier(StatType.Fortitude, 2, 1f, "ShieldProtocol", StatModifier.BonusType.Equipment),
-            new StatModifier(StatType.Willpower, 2, 1f, "ShieldProtocol", StatModifier.BonusType.Equipment),
+            new StatModifier(StatType.Response,   2, 1f, ActionIds.ShieldProtocol, StatModifier.BonusType.Equipment),
+            new StatModifier(StatType.Resolve, 2, 1f, ActionIds.ShieldProtocol, StatModifier.BonusType.Equipment),
+            new StatModifier(StatType.Focus, 2, 1f, ActionIds.ShieldProtocol, StatModifier.BonusType.Equipment),
         };
     }
 

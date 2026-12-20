@@ -5,7 +5,8 @@ public class PassiveDefinition
 {
     public string passiveId;
     public string displayName;
-    public string description;
+    public string rulesText;
+    public string flavorText; //M33: optional flavor, shown under the rules text in a different style
 
     //Helix Warrior mutations: Mutation Point cost to purchase (0 = not purchasable; upgrade tiers come from choice nodes)
     public int mutationCost;
@@ -17,14 +18,16 @@ public class PassiveDefinition
     public PassiveDefinition(
         string passive,
         string name,
-        string desc,
+        string rules,
         IEffectSource effect = null,
         int mutationCost = 0,
-        List<string> actions = null)
+        List<string> actions = null,
+        string flavor = null) //M33: flavor text (step 18)
     {
         passiveId = passive;
         displayName = name;
-        description = desc;
+        rulesText = rules;
+        flavorText = flavor;
         effectSource = effect;
         this.mutationCost = mutationCost;
         grantedActionIds = actions ?? new List<string>();

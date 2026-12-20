@@ -18,19 +18,19 @@ public static class ChoiceNodeDatabase
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.TechnosavantIronclad,
                         displayName: "Ironclad",
-                        description: "Maximize personal firepower. Heavy implants, integrated weapon systems, and overwhelming offensive output.",
+                        rulesText: "Maximize personal firepower. Heavy implants, integrated weapon systems, and overwhelming offensive output.",
                         prerequisiteOptionId: null
                     ),
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.TechnosavantGhostProtocol,
                         displayName: "Ghost Protocol",
-                        description: "Electronic warfare and battlefield control. Disrupt enemy systems, suppress threats, and strike from the shadows.",
+                        rulesText: "Electronic warfare and battlefield control. Disrupt enemy systems, suppress threats, and strike from the shadows.",
                         prerequisiteOptionId: null
                     ),
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.TechnosavantVanguard,
                         displayName: "Vanguard",
-                        description: "Team coordination and force multiplication. Every ally fights better when you're on the field.",
+                        rulesText: "Team coordination and force multiplication. Every ally fights better when you're on the field.",
                         prerequisiteOptionId: null
                     ),
                 }
@@ -46,17 +46,17 @@ public static class ChoiceNodeDatabase
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.HelixWarriorBerserker,
                         displayName: "Berserker",
-                        description: "Kill-chaining melee escalation. Rampage, Bloodlust, and Killing Blow reward aggressive close-range fighting."
+                        rulesText: "Kill-chaining melee escalation. Rampage, Bloodlust, and Killing Blow reward aggressive close-range fighting."
                     ),
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.HelixWarriorApexPredator,
                         displayName: "Apex Predator",
-                        description: "First-strike and mobility. Hunting Instinct and Predatory Leap reward isolated targets and aggressive positioning."
+                        rulesText: "First-strike and mobility. Hunting Instinct and Predatory Leap reward isolated targets and aggressive positioning."
                     ),
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.HelixWarriorIronFlesh,
                         displayName: "Iron Flesh",
-                        description: "DR escalation and retaliation. Hardened Hide and Reactive Plating turn you into an attrition engine."
+                        rulesText: "DR escalation and retaliation. Hardened Hide and Reactive Plating turn you into an attrition engine."
                     ),
                 }
             )},
@@ -72,7 +72,7 @@ public static class ChoiceNodeDatabase
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.HelixEnhancedMutationRapidHealing,
                         displayName: "Enhanced Rapid Healing",
-                        description: "Rapid Healing upgrades to fast healing 2.",
+                        rulesText: "Rapid Healing upgrades to fast healing 2.",
                         passiveUnlockIds: new List<string> { PassiveIds.HelixRapidHealingEnhanced },
                         passiveRemoveIds: new List<string> { PassiveIds.HelixRapidHealing },
                         requirement: data => data.unlockedPassiveIds.Contains(PassiveIds.HelixRapidHealing)
@@ -80,7 +80,7 @@ public static class ChoiceNodeDatabase
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.HelixEnhancedMutationMusculature,
                         displayName: "Enhanced Musculature",
-                        description: "Enhanced Musculature bonus increases to +3 melee damage.",
+                        rulesText: "Enhanced Musculature bonus increases to +3 melee damage.",
                         passiveUnlockIds: new List<string> { PassiveIds.HelixEnhancedMusculatureEnhanced },
                         passiveRemoveIds: new List<string> { PassiveIds.HelixEnhancedMusculature },
                         requirement: data => data.unlockedPassiveIds.Contains(PassiveIds.HelixEnhancedMusculature)
@@ -88,7 +88,7 @@ public static class ChoiceNodeDatabase
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.HelixEnhancedMutationAdrenaline,
                         displayName: "Enhanced Adrenaline Surge",
-                        description: "Adrenaline Surge duration increases to 4 rounds.",
+                        rulesText: "Adrenaline Surge duration increases to 4 rounds.",
                         passiveUnlockIds: new List<string> { PassiveIds.HelixAdrenalineSurgeEnhanced },
                         passiveRemoveIds: new List<string> { PassiveIds.HelixAdrenalineSurge },
                         requirement: data => data.unlockedPassiveIds.Contains(PassiveIds.HelixAdrenalineSurge)
@@ -104,7 +104,7 @@ public static class ChoiceNodeDatabase
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.HelixImprovedMutationRapidHealing,
                         displayName: "Improved Rapid Healing",
-                        description: "Rapid Healing upgrades to fast healing 3.",
+                        rulesText: "Rapid Healing upgrades to fast healing 3.",
                         passiveUnlockIds: new List<string> { PassiveIds.HelixRapidHealingImproved },
                         passiveRemoveIds: new List<string> { PassiveIds.HelixRapidHealing, PassiveIds.HelixRapidHealingEnhanced },
                         requirement: data => data.unlockedPassiveIds.Contains(PassiveIds.HelixRapidHealing) ||
@@ -113,7 +113,7 @@ public static class ChoiceNodeDatabase
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.HelixImprovedMutationMusculature,
                         displayName: "Improved Musculature",
-                        description: "Enhanced Musculature bonus increases to +4 melee damage.",
+                        rulesText: "Enhanced Musculature bonus increases to +4 melee damage.",
                         passiveUnlockIds: new List<string> { PassiveIds.HelixEnhancedMusculatureImproved },
                         passiveRemoveIds: new List<string> { PassiveIds.HelixEnhancedMusculature, PassiveIds.HelixEnhancedMusculatureEnhanced },
                         requirement: data => data.unlockedPassiveIds.Contains(PassiveIds.HelixEnhancedMusculature) ||
@@ -122,7 +122,7 @@ public static class ChoiceNodeDatabase
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.HelixImprovedMutationAdrenaline,
                         displayName: "Improved Adrenaline Surge",
-                        description: "Adrenaline Surge upgrades to Adrenal Frenzy: +6 Power and +1 attack for 4 rounds.",
+                        rulesText: "Adrenaline Surge upgrades to Adrenal Frenzy: +6 Power and +1 attack for 4 rounds.",
                         passiveUnlockIds: new List<string> { PassiveIds.HelixAdrenalFrenzy },
                         passiveRemoveIds: new List<string> { PassiveIds.HelixAdrenalineSurge, PassiveIds.HelixAdrenalineSurgeEnhanced },
                         requirement: data => data.unlockedPassiveIds.Contains(PassiveIds.HelixAdrenalineSurge) ||
@@ -139,7 +139,7 @@ public static class ChoiceNodeDatabase
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.HelixGreaterMutationRapidHealing,
                         displayName: "Greater Rapid Healing",
-                        description: "Rapid Healing upgrades to fast healing 4.",
+                        rulesText: "Rapid Healing upgrades to fast healing 4.",
                         passiveUnlockIds: new List<string> { PassiveIds.HelixRapidHealingGreater },
                         passiveRemoveIds: new List<string>
                             { PassiveIds.HelixRapidHealing, PassiveIds.HelixRapidHealingEnhanced, PassiveIds.HelixRapidHealingImproved },
@@ -150,7 +150,7 @@ public static class ChoiceNodeDatabase
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.HelixGreaterMutationMusculature,
                         displayName: "Greater Musculature",
-                        description: "Enhanced Musculature bonus increases to +6 melee damage.",
+                        rulesText: "Enhanced Musculature bonus increases to +6 melee damage.",
                         passiveUnlockIds: new List<string> { PassiveIds.HelixEnhancedMusculatureGreater },
                         passiveRemoveIds: new List<string>
                             { PassiveIds.HelixEnhancedMusculature, PassiveIds.HelixEnhancedMusculatureEnhanced, PassiveIds.HelixEnhancedMusculatureImproved },
@@ -161,7 +161,7 @@ public static class ChoiceNodeDatabase
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.HelixGreaterMutationAdrenaline,
                         displayName: "Greater Adrenal Frenzy",
-                        description: "Adrenal Frenzy upgrades to +8 Power and +2 attack for 5 rounds.",
+                        rulesText: "Adrenal Frenzy upgrades to +8 Power and +2 attack for 5 rounds.",
                         passiveUnlockIds: new List<string> { PassiveIds.HelixAdrenalFrenzyGreater },
                         passiveRemoveIds: new List<string>
                             { PassiveIds.HelixAdrenalineSurge, PassiveIds.HelixAdrenalineSurgeEnhanced, PassiveIds.HelixAdrenalFrenzy },
@@ -183,47 +183,47 @@ public static class ChoiceNodeDatabase
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.InfiltratorSkillMasteryStealth,
                         displayName: "Stealth",
-                        description: "You may always Take 10 on Stealth checks, even under pressure."
+                        rulesText: "You may always Take 10 on Stealth checks, even under pressure."
                     ),
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.InfiltratorSkillMasteryAcrobatics,
                         displayName: "Acrobatics",
-                        description: "You may always Take 10 on Acrobatics checks, even under pressure."
+                        rulesText: "You may always Take 10 on Acrobatics checks, even under pressure."
                     ),
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.InfiltratorSkillMasteryDisableDevice,
                         displayName: "Disable Device",
-                        description: "You may always Take 10 on DisableDevice checks, even under pressure."
+                        rulesText: "You may always Take 10 on Disable Device checks, even under pressure."
                     ),
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.InfiltratorSkillMasteryPerception,
                         displayName: "Perception",
-                        description: "You may always Take 10 on Perception checks, even under pressure."
+                        rulesText: "You may always Take 10 on Perception checks, even under pressure."
                     ),
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.InfiltratorSkillMasteryInvestigate,
                         displayName: "Investigate",
-                        description: "You may always Take 10 on Investigate checks, even under pressure."
+                        rulesText: "You may always Take 10 on Investigate checks, even under pressure."
                     ),
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.InfiltratorSkillMasterySenseMotive,
                         displayName: "Sense Motive",
-                        description: "You may always Take 10 on SenseMotive checks, even under pressure."
+                        rulesText: "You may always Take 10 on Sense Motive checks, even under pressure."
                     ),
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.InfiltratorSkillMasteryBluff,
                         displayName: "Bluff",
-                        description: "You may always Take 10 on Bluff checks, even under pressure."
+                        rulesText: "You may always Take 10 on Bluff checks, even under pressure."
                     ),
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.InfiltratorSkillMasteryKnowledge,
                         displayName: "Knowledge",
-                        description: "You may always Take 10 on Knowledge checks, even under pressure."
+                        rulesText: "You may always Take 10 on Knowledge checks, even under pressure."
                     ),
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.InfiltratorSkillMasteryAthletics,
                         displayName: "Athletics",
-                        description: "You may always Take 10 on Athletics checks, even under pressure."
+                        rulesText: "You may always Take 10 on Athletics checks, even under pressure."
                     ),
                 }
             )},
@@ -239,19 +239,19 @@ public static class ChoiceNodeDatabase
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.InfiltratorGhost,
                         displayName: "Ghost",
-                        description: "Stealth mastery and assassination. Shadow Step, Death Blow, and Ghost Apotheosis " +
+                        rulesText: "Stealth mastery and assassination. Shadow Step, Death Blow, and Ghost Apotheosis " +
                                      "make you a threat enemies cannot locate, engage, or survive."
                     ),
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.InfiltratorOperative,
                         displayName: "Operative",
-                        description: "Battlefield control through debuffs and action economy manipulation. " +
+                        rulesText: "Battlefield control through debuffs and action economy manipulation. " +
                                      "Expose Weakness, Disabling Strike, and Calculated Takedown dismantle enemy effectiveness."
                     ),
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.InfiltratorPhantom,
                         displayName: "Phantom",
-                        description: "Psionic supplementation layered on the Infiltrator toolkit. Requires Wild Talent feat. " +
+                        rulesText: "Psionic supplementation layered on the Infiltrator toolkit. Requires Wild Talent feat. " +
                                      "Psionic Feint, Psychic Displacement, and Phase Out add a second layer of misdirection.",
                         prerequisiteOptionId: null
                         // Note: Wild Talent prerequisite is enforced by description and future feat gate;
@@ -271,21 +271,21 @@ public static class ChoiceNodeDatabase
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.DreadnoughtBastion,
                         displayName: "Bastion",
-                        description: "Pure defensive escalation and ally protection. Damage Reduction, forced movement " +
+                        rulesText: "Pure defensive escalation and ally protection. Damage Reduction, forced movement " +
                                      "immunity, and Protective Aura make you the squad's immovable anchor. " +
                                      "Bulwark lets you intercept attacks aimed at allies."
                     ),
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.DreadnoughtJuggernaut,
                         displayName: "Juggernaut",
-                        description: "Converts defensive mass into offensive force. Unstoppable Charge displaces enemies " +
+                        rulesText: "Converts defensive mass into offensive force. Unstoppable Charge displaces enemies " +
                                      "along the path, Shockwave turns Knockdown into an area effect, and Momentum " +
                                      "rewards relentless pressure on a single target."
                     ),
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.DreadnoughtArtillerist,
                         displayName: "Artillerist",
-                        description: "Transforms physical resilience into a weapons platform. Suppression Fire, " +
+                        rulesText: "Transforms physical resilience into a weapons platform. Suppression Fire, " +
                                      "Indirect Fire, and Volley Fire add ranged area control. Fortified Position " +
                                      "rewards staying stationary with DR and Defense bonuses."
                     ),
@@ -303,19 +303,19 @@ public static class ChoiceNodeDatabase
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.FieldMedicTraumaSurgeon,
                         displayName: "Trauma Surgeon",
-                        description: "Deep healing and revival mastery. Extended miracle windows, Mass Triage, " +
+                        rulesText: "Deep healing and revival mastery. Extended miracle windows, Mass Triage, " +
                                      "and Surgeon Apotheosis make you the last line between the squad and permanent loss."
                     ),
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.FieldMedicCombatMedic,
                         displayName: "Combat Medic",
-                        description: "Healing integrated into active combat. Move-action treatment, free-action patches, " +
+                        rulesText: "Healing integrated into active combat. Move-action treatment, free-action patches, " +
                                      "and Priority Patient let you keep the squad fighting without leaving the fight yourself."
                     ),
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.FieldMedicPharmacist,
                         displayName: "Field Pharmacist",
-                        description: "Pharmaceutical expertise and chemical enhancement. Stim Injection, Field Synthesis, " +
+                        rulesText: "Pharmaceutical expertise and chemical enhancement. Stim Injection, Field Synthesis, " +
                                      "and Pharmacological Mastery add a second dimension to your support toolkit."
                     ),
                 }
@@ -444,19 +444,19 @@ public static class ChoiceNodeDatabase
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.TelepathEmpath,
                         displayName: "Empath",
-                        description: "Battlefield emotional influence. Crowd Read, Sympathetic Link and Aura of Calm read " +
+                        rulesText: "Battlefield emotional influence. Crowd Read, Sympathetic Link and Aura of Calm read " +
                                      "the room, turn your allies' afflictions on the enemy, and steady the squad's nerve."
                     ),
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.TelepathInquisitor,
                         displayName: "Inquisitor",
-                        description: "Intelligence extraction and remote surveillance. Deep Scan, Trace Memory and " +
+                        rulesText: "Intelligence extraction and remote surveillance. Deep Scan, Trace Memory and " +
                                      "Complete Probe pull secrets from any mind, near or far."
                     ),
                     new ChoiceNodeDefinition.ChoiceOption(
                         optionId:    ChoiceNodeIds.TelepathDominator,
                         displayName: "Dominator",
-                        description: "Direct mental control at scale. Mass Brain Lock, Chain Domination and Psionic " +
+                        rulesText: "Direct mental control at scale. Mass Brain Lock, Chain Domination and Psionic " +
                                      "Puppeteer turn enemies into instruments."
                     ),
                 }

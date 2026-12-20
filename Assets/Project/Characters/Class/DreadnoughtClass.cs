@@ -253,6 +253,14 @@ public static class DreadnoughtClass
             { ChoiceNodeIds.DreadnoughtBastion, new List<string> { FeatIds.ImprovedDamageThreshold } },
         };
 
+        def.apotheosisIds = new Dictionary<string, string>
+        {
+            { ChoiceNodeIds.DreadnoughtBastion, PassiveIds.BastionApotheosis },
+            { ChoiceNodeIds.DreadnoughtJuggernaut, PassiveIds.JuggernautApotheosis },
+            { ChoiceNodeIds.DreadnoughtArtillerist, null }, //DEFERRED: Artillerist Apotheosis not implemented
+        };
+        def.rulesText = $"Armored front-liner who holds ground and punishes anything that closes in. d12 hit die, ¾ base attack bonus, good Resolve and Focus saves. Spends [[{ResourceIds.AbilitySurge}]]. Level-10 path: Bastion, Juggernaut or Artillerist."; //M33 placeholder (step 19)
+
         return def;
     }
 
@@ -263,7 +271,7 @@ public static class DreadnoughtClass
             displayName:  "Ability Surge",
             regenMode:    RegenMode.FullOnCombatStart,
             baseMax:      1)
-        { }
+        { rulesText = "Uses of Ability Surge per combat: 1 from Dreadnought level 2, 2 at level 5, 3 at level 8. Refills at the start of each combat."; } //M33 placeholder (step 19)
 
         public override int GetMaxAtLevel(int level)
         {

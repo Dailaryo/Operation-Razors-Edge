@@ -33,6 +33,12 @@ public class SkillCheckPreviewUI : MonoBehaviour
             dcText.text = $"DC: {preview.dc}";
             minimumRollText.text = $"Need: {preview.minimumRoll}+";
         }
+
+        //M33: the modifier opens the skill's breakdown, the DC how it's built (an opposed check has nothing to show yet)
+        modifierText.raycastTarget = true;
+        TooltipTrigger.Attach(modifierText, preview.unit != null ? "stat:skill:" + preview.skill : null, preview.unit);
+        dcText.raycastTarget = true;
+        TooltipTrigger.Attach(dcText, preview.dcParts != null ? "breakdown" : null, preview.dcParts);
     }
 
     public void Hide()
@@ -50,5 +56,7 @@ public class SkillCheckPreviewUI : MonoBehaviour
         public bool isOpposed;
         public bool autoSuccess;
         public string description;
+        public Unit unit; //M33: who is rolling, for the modifier's breakdown
+        public StatBreakdown dcParts; //M33: how the DC is built (null for opposed checks)
     }
 }

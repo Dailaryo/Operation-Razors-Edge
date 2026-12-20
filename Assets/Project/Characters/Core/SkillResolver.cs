@@ -40,7 +40,10 @@ public static class SkillResolver
         return ranks > 0;
     }
 
-    public static SkillCheckResult Resolve(Unit unit, SkillType skill, int dc, bool allowUntrained = false)
+    //allowAutoSuccess false: always roll, even when the bonus alone meets the DC. Checks opposed by a rolled total (a
+    //defender's save) are opposed checks: the bonus alone never settles them
+    public static SkillCheckResult Resolve(Unit unit, SkillType skill, int dc, bool allowUntrained = false,
+        bool allowAutoSuccess = true)
     {
         var result = new SkillCheckResult();
         result.skill = skill;
@@ -59,7 +62,7 @@ public static class SkillResolver
         }
 
         //Auto success check
-        if (result.modifier >= dc)
+        if (allowAutoSuccess && result.modifier >= dc)
         {
             result.roll = 1;
             result.total = result.modifier;
@@ -83,7 +86,8 @@ public static class SkillResolver
         Unit defender, SkillType defenderSkill)
     {
         int attackerRoll = Random.Range(1, 21) + GetSkillTotal(attacker, attackerSkill);
-        int defenderRoll = Random.Range(1, 21) + GetSkillTotal(defender, defenderSkill);
+        int defenderNatural = Random.Range(1, 21); //M33: kept for the log record
+        int defenderRoll = defenderNatural + GetSkillTotal(defender, defenderSkill);
 
         var result = new SkillCheckResult();
         result.skill = attackerSkill;
@@ -94,6 +98,7 @@ public static class SkillResolver
         result.autoSuccess = false;
         result.success = attackerRoll > defenderRoll; //Ties go to the defender
         result.degreeOfSuccess = attackerRoll - defenderRoll;
+        result.defenderRoll = defenderNatural; //M33
         return result;
     }
 

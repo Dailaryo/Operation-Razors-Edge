@@ -11,10 +11,10 @@ public class SickenedEffect : StatusEffect
     {
         return new List<StatModifier>
         {
-            new StatModifier(StatType.Accuracy, -2, 1f, "Sickened", StatModifier.BonusType.Untyped),
-            new StatModifier(StatType.Fortitude, -2, 1f, "Sickened", StatModifier.BonusType.Untyped),
-            new StatModifier(StatType.Evasion,   -2, 1f, "Sickened", StatModifier.BonusType.Untyped),
-            new StatModifier(StatType.Willpower, -2, 1f, "Sickened", StatModifier.BonusType.Untyped)
+            new StatModifier(StatType.Accuracy, -2, 1f, StatusEffectIds.Sickened, StatModifier.BonusType.Untyped),
+            new StatModifier(StatType.Resolve, -2, 1f, StatusEffectIds.Sickened, StatModifier.BonusType.Untyped),
+            new StatModifier(StatType.Response,   -2, 1f, StatusEffectIds.Sickened, StatModifier.BonusType.Untyped),
+            new StatModifier(StatType.Focus, -2, 1f, StatusEffectIds.Sickened, StatModifier.BonusType.Untyped)
         };
     }
 }

@@ -29,6 +29,7 @@ public class Unit
     public bool defeatProcessed = false;     //Removal from the encounter has run (once per unit)
     public bool removedFromEncounter = false; //Out of the fight without dying (Microcosm): counts as dead
     public bool isInvulnerableTarget = false;   //Training target (D6-B): set by EnemyFactory from EnemyDefinition
+    public string enemyId;                      //Set by EnemyFactory: the EnemyDefinition this unit was built from (null for the squad)
     public Unit.SaveType? riggedSave = null;    //Training: set by EnemyFactory. Saves of this type roll a natural 20, all others a natural 1
     public int? fixedInitiativeRoll = null;     //Training: set by EnemyFactory. Replaces the initiative d20 (RollInitiative)
     public bool usesDyingRules = true;          //Disabled/Dying at 0 HP and below (squad). False = dies at 0 HP (general enemies; set by EnemyFactory)
@@ -61,7 +62,7 @@ public class Unit
 
     //Savage Momentum (Helix Berserker): +1 untyped Accuracy per melee kill, up to +3, lost at the end of a round
     //with no melee kill. savageMomentumRound = the last round with a melee kill
-    public const string SavageMomentumSource = "SavageMomentum";
+    public const string SavageMomentumSource = PassiveIds.HelixSavageMomentum;
     public int savageMomentum = 0;
     public int savageMomentumRound = -1;
 
@@ -576,26 +577,7 @@ public class Unit
 
     public int GetStat(StatType stat, EffectDescriptor context = EffectDescriptor.None)
     {
-        int baseValue = 0;
-
-        switch (stat)
-        {
-            case StatType.MaxHP:
-                baseValue = maxHP;
-                break;
-
-            case StatType.MoveSpeed:
-                baseValue = sourceCharacterData != null ? sourceCharacterData.moveSpeed : 6;
-                break;
-            case StatType.Power:
-            case StatType.Agility:
-            case StatType.Endurance:
-            case StatType.Cognition:
-            case StatType.Insight:
-            case StatType.Presence:
-                baseValue = sourceCharacterData != null ? sourceCharacterData.GetAttributeScore(stat) : 10;
-                break;
-        }
+        int baseValue = GetStatBase(stat);
 
         List<StatModifier> modifiers = CollectStatModifiers(stat, context);
 
@@ -614,11 +596,69 @@ public class Unit
         return baseValue;
     }
 
+    //Base value of a stat before modifiers: shared by GetStat and GetStatBreakdown so the two can't drift apart
+    int GetStatBase(StatType stat)
+    {
+        switch (stat)
+        {
+            case StatType.MaxHP:
+                return maxHP;
+
+            case StatType.MoveSpeed:
+                return sourceCharacterData != null ? sourceCharacterData.moveSpeed : 6;
+
+            case StatType.Power:
+            case StatType.Agility:
+            case StatType.Endurance:
+            case StatType.Cognition:
+            case StatType.Insight:
+            case StatType.Presence:
+                return sourceCharacterData != null ? sourceCharacterData.GetAttributeScore(stat) : 10;
+
+            default:
+                return 0;
+        }
+    }
+
+    //GetStat as labelled parts (M33 3.3): the base value, every modifier that counts, the typed bonuses that lost to a
+    //higher one of the same type (counts = false), and multipliers. The total is computed exactly as GetStat computes it.
+    //Built only when a tooltip opens, never during planning
+    //includeBase: false leaves out the "Base" line (the total still includes it) for callers that split the base themselves
+    public StatBreakdown GetStatBreakdown(StatType stat, string label, EffectDescriptor context = EffectDescriptor.None,
+        bool includeBase = true)
+    {
+        var breakdown = new StatBreakdown(label);
+
+        int value = GetStatBase(stat);
+        if (includeBase && value != 0)
+            breakdown.AddBase("Base", value);
+
+        var discarded = new List<StatModifier>();
+        List<StatModifier> modifiers = CollectStatModifiers(stat, context, discarded);
+
+        foreach (var mod in modifiers)
+        {
+            value += mod.flatBonus;
+            breakdown.AddModifier(mod, true);
+        }
+
+        foreach (var mod in modifiers)
+            value = Mathf.RoundToInt(value * mod.multiplier);
+
+        foreach (var mod in discarded)
+            breakdown.AddModifier(mod, false);
+
+        breakdown.total = value;
+        return breakdown;
+    }
+
     //Debug: log which typed bonus wins when several of the same type compete. Off by default; stat lookups run
     //hundreds of times per planning click (simulation replays), so this floods the Console when on
     public static bool LogStackingDetails = false;
 
-    private List<StatModifier> CollectStatModifiers(StatType stat, EffectDescriptor context =EffectDescriptor.None)
+    //discarded: when given, receives the typed modifiers that lost to a stronger one of the same type (breakdowns only)
+    private List<StatModifier> CollectStatModifiers(StatType stat, EffectDescriptor context = EffectDescriptor.None,
+        List<StatModifier> discarded = null)
     {
         List<StatModifier> all = new List<StatModifier>();
 
@@ -652,7 +692,8 @@ public class Unit
         result.AddRange(all.FindAll(m => m.bonusType == StatModifier.BonusType.Untyped));
         result.AddRange(all.FindAll(m => m.bonusType == StatModifier.BonusType.Dodge));
 
-        //Typed modifiers - one pool per type, highest wins
+        //Typed modifiers: bonuses of one type don't stack (the highest counts) and penalties of one type don't stack
+        //(the most severe counts); a bonus and a penalty of the same type both apply
         System.Array bonusTypes = System.Enum.GetValues(typeof(StatModifier.BonusType));
 
         foreach (StatModifier.BonusType type in bonusTypes)
@@ -661,27 +702,37 @@ public class Unit
             if (type == StatModifier.BonusType.Dodge) continue;
 
             List<StatModifier> pool = all.FindAll(m => m.bonusType == type);
-
             if (pool.Count == 0) continue;
 
-            StatModifier best = pool[0];
-
-            foreach (var mod in pool)
-            {
-                if (mod.flatBonus > best.flatBonus) best = mod;
-            }
-
-            result.Add(best);
-
-            if (pool.Count > 1 && LogStackingDetails)
-            {
-                Debug.Log($"{unitName}: {stat} {type} bonus — " +
-                $"kept +{best.flatBonus} from '{best.source}', " +
-                $"ignored {pool.Count - 1} lower modifier(s)");
-            }
+            KeepStrongest(pool.FindAll(m => m.flatBonus >= 0), true, result, discarded, stat, type);
+            KeepStrongest(pool.FindAll(m => m.flatBonus < 0), false, result, discarded, stat, type);
         }
 
         return result;
+    }
+
+    //Keeps the strongest of a group of same-type modifiers pulling one way: the highest bonus, or the most severe
+    //penalty. The rest are discarded (breakdowns show them greyed as not stacking)
+    void KeepStrongest(List<StatModifier> group, bool bonuses, List<StatModifier> result, List<StatModifier> discarded,
+        StatType stat, StatModifier.BonusType type)
+    {
+        if (group.Count == 0) return;
+
+        StatModifier best = group[0];
+        foreach (var mod in group)
+            if (bonuses ? mod.flatBonus > best.flatBonus : mod.flatBonus < best.flatBonus)
+                best = mod;
+
+        result.Add(best);
+
+        if (discarded != null)
+            foreach (var mod in group)
+                if (mod != best)
+                    discarded.Add(mod);
+
+        if (group.Count > 1 && LogStackingDetails)
+            Debug.Log($"{unitName}: {stat} {type} {(bonuses ? "bonus" : "penalty")} -- " +
+                $"kept {best.flatBonus:+#;-#;0} from '{best.source}', ignored {group.Count - 1} other(s)");
     }
 
     public int GetAttribute(StatType type)
@@ -698,6 +749,35 @@ public class Unit
         {
             //Data score (base + species + ASI) plus active modifiers (buffs, drain)
             return Mathf.Max(0, GetStat(type));
+        }
+        finally
+        {
+            collectingAttributeModifiers = false;
+        }
+    }
+
+    //Attribute score as labelled parts (M33 3.3), under the same re-entry guard GetAttribute uses. The stored score is
+    //split into its base value (level-up increases included) and species modifier; drain and buffs follow as modifiers
+    public StatBreakdown GetAttributeBreakdown(StatType attribute, string label)
+    {
+        collectingAttributeModifiers = true;
+        try
+        {
+            var breakdown = new StatBreakdown(label);
+
+            if (sourceCharacterData != null)
+            {
+                sourceCharacterData.GetAttributeScoreParts(attribute, out int baseScore, out int species);
+                breakdown.AddBase("Base score", baseScore);
+                if (species != 0) breakdown.AddPart("Species", species);
+            }
+            else
+                breakdown.AddBase("Base score", 10);
+
+            var modifiers = GetStatBreakdown(attribute, label, includeBase: false);
+            breakdown.AddLines(modifiers);
+            breakdown.total = Mathf.Max(0, modifiers.total); //GetAttribute floors the score at 0
+            return breakdown;
         }
         finally
         {
@@ -730,9 +810,9 @@ public class Unit
         {
             case StatType.MeleePower: return GetModifier(StatType.Power) + GetStat(StatType.MeleePower);
             case StatType.Accuracy: return GetModifier(StatType.Agility);
-            case StatType.Evasion: return GetModifier(StatType.Agility) + GetStat(StatType.Evasion, context);
-            case StatType.Fortitude: return GetModifier(StatType.Endurance) + GetStat(StatType.Fortitude, context);
-            case StatType.Willpower: return GetModifier(StatType.Insight) + GetStat(StatType.Willpower, context);
+            case StatType.Response: return GetModifier(StatType.Agility) + GetStat(StatType.Response, context);
+            case StatType.Resolve: return GetModifier(StatType.Endurance) + GetStat(StatType.Resolve, context);
+            case StatType.Focus: return GetModifier(StatType.Insight) + GetStat(StatType.Focus, context);
             case StatType.Initiative:
                 return GetModifier(StatType.Agility) + GetStat(StatType.Initiative);
 
@@ -772,43 +852,22 @@ public class Unit
         return weapon == null || weapon.weaponTag == WeaponTag.Unarmed;
     }
 
-    //Debug breakdown of GetAccuracy, same terms: "POW +8, ImprovedCombatMartialArts +1 (unarmed), TacticalUplink +2"
+    //Debug breakdown of GetAccuracy, built from the attack breakdown without BAB (CombatResolver logs BAB beside it):
+    //"POW +8, Improved Combat Martial Arts +1, Tactical Uplink +2"
     public string DescribeAccuracy(bool isMelee, bool useAgilityOverride = false)
     {
-        string Signed(int v) => v >= 0 ? $"+{v}" : v.ToString();
-
-        bool usesAgility = useAgilityOverride || !isMelee;
-        var parts = new List<string>
-        {
-            $"{(usesAgility ? "AGI" : "POW")} {Signed(GetModifier(usesAgility ? StatType.Agility : StatType.Power))}"
-        };
-
-        foreach (var mod in CollectStatModifiers(StatType.Accuracy))
-            parts.Add($"{mod.source} {Signed(mod.flatBonus)}");
-
-        if (isMelee)
-            foreach (var mod in CollectStatModifiers(StatType.MeleeAccuracy))
-                parts.Add($"{mod.source} {Signed(mod.flatBonus)} (melee)");
-
-        if (!isMelee)
-            foreach (var mod in CollectStatModifiers(StatType.RangedAccuracy))
-                parts.Add($"{mod.source} {Signed(mod.flatBonus)} (ranged)");
-
-        if (isMelee && IsUnarmed())
-            foreach (var mod in CollectStatModifiers(StatType.UnarmedAccuracy))
-                parts.Add($"{mod.source} {Signed(mod.flatBonus)} (unarmed)");
-
-        return string.Join(", ", parts);
+        return StatBreakdowns.Attack(this, isMelee, useAgilityOverride, includeBAB: false).ToInlineString();
     }
 
-    //MeleePower damage bonus by source, for the damage breakdown: the POW modifier, then each MeleePower modifier
-    //(Enhanced Musculature, Berserk Apotheosis, ...) with the same stacking rules GetStat applies
+    //MeleePower damage bonus by source, for the damage breakdown: the POW modifier, then each MeleePower modifier that
+    //applies (Enhanced Musculature, Berserk Apotheosis, ...). Built from the melee damage breakdown, so a bonus beaten by
+    //a higher one of the same type is left out, as GetStat leaves it out
     public List<(string label, int amount)> GetMeleePowerParts()
     {
-        var parts = new List<(string label, int amount)> { ("POW", GetModifier(StatType.Power)) };
+        var parts = new List<(string label, int amount)>();
 
-        foreach (var mod in CollectStatModifiers(StatType.MeleePower))
-            parts.Add((mod.source, mod.flatBonus));
+        foreach (var line in StatBreakdowns.MeleeDamageBonus(this).lines)
+            if (line.counts) parts.Add((line.label, line.amount));
 
         return parts;
     }
@@ -862,7 +921,7 @@ public class Unit
         int fullProtection = 0;
         foreach (var mod in armor.statModifiers)
         {
-            if (mod.stat == StatType.Evasion)
+            if (mod.stat == StatType.Response)
                 fullProtection += mod.flatBonus;
         }
 
@@ -919,9 +978,9 @@ public class Unit
     {
         switch (type)
         {
-            case SaveType.Resolve: return GetDerivedStat(StatType.Fortitude, context);
-            case SaveType.Response: return GetDerivedStat(StatType.Evasion, context);
-            case SaveType.Focus: return GetDerivedStat(StatType.Willpower, context);
+            case SaveType.Resolve: return GetDerivedStat(StatType.Resolve, context);
+            case SaveType.Response: return GetDerivedStat(StatType.Response, context);
+            case SaveType.Focus: return GetDerivedStat(StatType.Focus, context);
 
             default:
                 Debug.LogWarning($"Unhandled SaveType: {type}");
@@ -938,6 +997,12 @@ public class Unit
         natural = riggedSave.HasValue ? (type == riggedSave.Value ? 20 : 1) : Random.Range(1, 21);
         int value = GetSaveValue(type, context);
         var save = new SaveRoll(natural + value, natural);
+
+        //M33: the roll's parts for its log line (SaveRoll.Record adds the DC)
+        save.parts = new StatBreakdown($"{unitName}'s {type} save");
+        save.parts.AddBase("d20", natural);
+        save.parts.AddLines(StatBreakdowns.Save(this, type, context));
+        save.parts.total = save.total;
 
         if (log) Debug.Log($"{unitName} {type} save: {natural} + {value} = {save}");
 
@@ -1037,12 +1102,12 @@ public class Unit
             {
                 new StatBonusEffect(StatType.BaseAttackBonus, classDef.GetBAB(classLevel),
                     classId, StatModifier.BonusType.Untyped),
-                new StatBonusEffect(StatType.Fortitude, classDef.GetSaveBonus(classDef.resolveSave, classLevel),
-                    classId + "_resolve", StatModifier.BonusType.Untyped),
-                new StatBonusEffect(StatType.Evasion, classDef.GetSaveBonus(classDef.responseSave, classLevel),
-                    classId + "_response", StatModifier.BonusType.Untyped),
-                new StatBonusEffect(StatType.Willpower, classDef.GetSaveBonus(classDef.focusSave, classLevel),
-                    classId + "_focus", StatModifier.BonusType.Untyped),
+                new StatBonusEffect(StatType.Resolve, classDef.GetSaveBonus(classDef.resolveSave, classLevel),
+                    classId, StatModifier.BonusType.Untyped),
+                new StatBonusEffect(StatType.Response, classDef.GetSaveBonus(classDef.responseSave, classLevel),
+                    classId, StatModifier.BonusType.Untyped),
+                new StatBonusEffect(StatType.Focus, classDef.GetSaveBonus(classDef.focusSave, classLevel),
+                    classId, StatModifier.BonusType.Untyped),
             }));
 
             if (CharacterFactory.LogBuildDetails)
@@ -1136,7 +1201,7 @@ public class Unit
                 bonusEffects.Add(new StatBonusEffect(
                     mod.stat,
                     mod.flatBonus,
-                    background.backgroundId + " " + mod.stat,
+                    background.backgroundId,
                     mod.bonusType));
             }
 
@@ -1238,6 +1303,14 @@ public class Unit
         return 10 + GetClassLevel(classId) / 2 + GetModifier(ability);
     }
 
+    //A feat's save DC: 10 + half the character level + the ability modifier (Knockout Punch, Frightful Presence).
+    //Classless units count as level 1
+    public int GetCharacterLevelDC(StatType ability)
+    {
+        int level = sourceCharacterData != null ? sourceCharacterData.level : 1;
+        return 10 + level / 2 + GetModifier(ability);
+    }
+
     public void ApplyEquipment()
     {
         if (sourceCharacterData == null)
@@ -1257,19 +1330,19 @@ public class Unit
             effectSources.Add(new SimpleEffectSource(new List<StatusEffect>
         {
             new StatBonusEffect(
-                StatType.Fortitude,
+                StatType.Resolve,
                 -penalty,
-                "CyberneticOverload",
+                StatusEffectIds.CyberneticOverload,
                 StatModifier.BonusType.Untyped),
 
             new StatBonusEffect(
-                StatType.Evasion,
+                StatType.Response,
                 -penalty,
-                "CyberneticOverload",
+                StatusEffectIds.CyberneticOverload,
                 StatModifier.BonusType.Untyped)
         }));
 
-            Debug.LogWarning($"{unitName}: Cybernetic overload — {cyberneticsEquipped}/{cyberneticCapacity} slots used, -{penalty} to Fortitude and Evasion");
+            Debug.LogWarning($"{unitName}: Cybernetic overload — {cyberneticsEquipped}/{cyberneticCapacity} slots used, -{penalty} to Resolve and Response");
         }
 
         foreach (var kvp in sourceCharacterData.equippedItemIds)
@@ -1361,7 +1434,7 @@ public class Unit
                 bonusEffects.Add(new StatBonusEffect(
                     mod.stat,
                     mod.flatBonus,
-                    species.speciesId + " " + mod.stat,
+                    species.speciesId,
                     mod.bonusType));
             }
 

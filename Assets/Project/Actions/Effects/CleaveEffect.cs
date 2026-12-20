@@ -10,7 +10,7 @@ public class CleaveEffect : IActionEffect
     {
         if (resolver.IsSimulation || ctx.attacker == null) return;
 
-        ctx.attacker.AddEffect(new StatBonusEffect(StatType.Defense, -2, "Cleave", StatModifier.BonusType.Untyped) { duration = 1 });
+        ctx.attacker.AddEffect(new StatBonusEffect(StatType.Defense, -2, ActionIds.Cleave, StatModifier.BonusType.Untyped) { duration = 1 });
         CombatLog.Add($"{ctx.attacker.unitName} cleaves: -2 Defense until the end of their next round.");
 
         //Runs after the hit's damage is applied (CombatResolver.ExecuteAction); a miss never gets here

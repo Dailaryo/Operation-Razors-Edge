@@ -13,7 +13,7 @@ public class SensorNetEffect : StatusEffect
                 StatType.SkillPerception,
                 1,
                 1f,
-                "SensorNet",
+                StatusEffectIds.SensorNet,
                 StatModifier.BonusType.Untyped)
         };
     }

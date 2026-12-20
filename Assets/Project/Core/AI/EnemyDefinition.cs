@@ -6,7 +6,8 @@ public class EnemyDefinition
     //Identity
     public string enemyId;
     public string displayName;
-    public string description;
+    public string rulesText;
+    public string flavorText; //M33: optional flavor, shown under the rules text in a different style
     public bool isClassed;
 
     //Scaling anchor
@@ -36,14 +37,14 @@ public class EnemyDefinition
     public List<string> featIds = new List<string>();
 
     //Progression profile(D2-A): level-appropriate BAB and saves evaluated at spawnLevel,
-    //using the same curves as ClassDefinition. null = no progression (attribute modifier only, as before).
-    public ClassDefinition.BABProgression? babProgression = null;
-    public ClassDefinition.SaveProgression? resolveProgression = null;   //StatType.Fortitude
-    public ClassDefinition.SaveProgression? responseProgression = null;  //StatType.Evasion
-    public ClassDefinition.SaveProgression? focusProgression = null;     //StatType.Willpower
+    //using the same curves as ClassDefinition. A null save progression = attribute modifier only, as before.
+    public ClassDefinition.BABProgression babProgression = ClassDefinition.BABProgression.Half; //Every enemy has a BAB (M33)
+    public ClassDefinition.SaveProgression? resolveProgression = null;   //StatType.Resolve
+    public ClassDefinition.SaveProgression? responseProgression = null;  //StatType.Response
+    public ClassDefinition.SaveProgression? focusProgression = null;     //StatType.Focus
 
     //Flat offsets (D1 / D2-C): applied as one SimpleEffectSource of StatBonusEffects, on top of the profile.
-    //Use for deliberate skew, e.g. +4 Willpower for a "hard target".
+    //Use for deliberate skew, e.g. +4 Focus for a "hard target".
     public List<StatModifier> statBonuses = new List<StatModifier>();
 
 
@@ -73,10 +74,11 @@ public class EnemyDefinition
     //Awareness checks: set by hand for stat-block enemies. Enemies with a species use the species' category
     public KnowledgeCategory knowledgeCategory = KnowledgeCategory.Human;
 
-    public EnemyDefinition(string enemy, string name, bool classed = false, int level = 1)
+    public EnemyDefinition(string enemy, string name, bool classed = false, int level = 1, string rules = null)
     {
         enemyId = enemy;
         displayName = name;
+        rulesText = rules;
         isClassed = classed;
         baseLevel = level;
     }

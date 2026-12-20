@@ -32,6 +32,13 @@ public class LootItemEntry : MonoBehaviour
 
             itemLabel.text = $"{(def != null ? def.displayName : item.definitionId)}{statSummary}";
         }
+
+        //M33: hovering the name shows the item's tooltip
+        if (itemLabel != null)
+        {
+            itemLabel.raycastTarget = true;
+            TooltipTrigger.Attach(itemLabel, "item:" + item.definitionId, new ItemTooltips.Context(item));
+        }
     }
 
     public void SetChecked(bool value)

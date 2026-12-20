@@ -12,7 +12,7 @@ public class SlowedEffect : StatusEffect
         return new List<StatModifier>
         {
             new StatModifier(StatType.Defense, -2, 1f,
-                "slowed", StatModifier.BonusType.Morale)
+                StatusEffectIds.Slowed, StatModifier.BonusType.Morale)
         };
     }
 }

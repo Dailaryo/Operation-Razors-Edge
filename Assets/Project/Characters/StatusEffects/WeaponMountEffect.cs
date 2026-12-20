@@ -9,7 +9,7 @@ public class WeaponMountEffect : StatusEffect
     {
         return new List<StatModifier>
         {
-            new StatModifier(StatType.Accuracy, 1, 1f, "WeaponMount",
+            new StatModifier(StatType.Accuracy, 1, 1f, ActionIds.WeaponMount,
                 StatModifier.BonusType.Equipment)
         };
     }

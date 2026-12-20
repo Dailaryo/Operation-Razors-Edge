@@ -1,14 +1,16 @@
-using UnityEngine;
 using System.Collections.Generic;
+using UnityEngine;
 
 public class HardenedChassisEffect : StatusEffect
 {
     private int resolveBonus;
     private int hpBonus;
 
-    public HardenedChassisEffect(int resolveBonus, int hpBonus)
+    //sourceId: the passive granting this tier (PassiveIds.HardenedChassis1/2), named in breakdown tooltips
+    public HardenedChassisEffect(string sourceId, int resolveBonus, int hpBonus)
         : base("HardenedChassis", -1)
     {
+        this.sourceId = sourceId;
         this.resolveBonus = resolveBonus;
         this.hpBonus = hpBonus;
         isPersistent = true;
@@ -18,12 +20,12 @@ public class HardenedChassisEffect : StatusEffect
     {
         var mods = new List<StatModifier>
       {
-          new StatModifier(StatType.Fortitude, resolveBonus, 1f, "HardenedChassis",
+          new StatModifier(StatType.Resolve, resolveBonus, 1f, sourceId,
               StatModifier.BonusType.Equipment)
       };
 
         if (hpBonus > 0)
-            mods.Add(new StatModifier(StatType.MaxHP, hpBonus, 1f, "HardenedChassis",
+            mods.Add(new StatModifier(StatType.MaxHP, hpBonus, 1f, sourceId,
                 StatModifier.BonusType.Equipment));
 
         return mods;

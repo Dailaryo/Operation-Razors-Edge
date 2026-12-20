@@ -14,9 +14,9 @@ public class ShakenEffect : StatusEffect
         return new List<StatModifier>
         {
             new StatModifier(StatType.Accuracy, -2, 1f,
-            "shaken", StatModifier.BonusType.Morale),
-            new StatModifier(StatType.Evasion, -2, 1f,
-            "shaken", StatModifier.BonusType.Morale)
+            StatusEffectIds.Shaken, StatModifier.BonusType.Morale),
+            new StatModifier(StatType.Response, -2, 1f,
+            StatusEffectIds.Shaken, StatModifier.BonusType.Morale)
         };
     }
 }

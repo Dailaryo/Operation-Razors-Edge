@@ -87,40 +87,73 @@ public class CharacterDetailPanel : MonoBehaviour
 
         //G16: display names instead of raw ids
         if (classLevelText != null)
-            classLevelText.text = $"{character.GetClassSummary()} — Level {character.level}";
+        {
+            classLevelText.text = $"{ClassLinks(character)} — Level {character.level}";
+            TooltipLinkSource.Enable(classLevelText, tempUnit);
+        }
 
         if (speciesBackgroundText != null)
-            speciesBackgroundText.text = $"{SpeciesName(character.speciesId)} / {BackgroundName(character.backgroundId)}";
+        {
+            speciesBackgroundText.text = $"{LinkIfKnown(character.speciesId, SpeciesName(character.speciesId))} / " +
+                                         $"{LinkIfKnown(character.backgroundId, BackgroundName(character.backgroundId))}";
+            TooltipLinkSource.Enable(speciesBackgroundText, tempUnit);
+        }
 
         if (hpText != null && SquadManager.Instance != null)
         {
             SquadManager.Instance.GetCurrentHP(character, out int currentHP, out int maxHP);
-            hpText.text = $"HP: {currentHP} / {maxHP}";
+            hpText.text = $"HP: {currentHP} / {Stat("hp", maxHP.ToString())}";
+            TooltipLinkSource.Enable(hpText, tempUnit);
         }
 
         // Attributes block
         if (attributesText != null)
         {
-            attributesText.text =
-                $"POW {character.GetAttributeScore(StatType.Power)} ({Mod(character.GetAttributeScore(StatType.Power))})\n" +
-                $"AGI {character.GetAttributeScore(StatType.Agility)} ({Mod(character.GetAttributeScore(StatType.Agility))})\n" +
-                $"END {character.GetAttributeScore(StatType.Endurance)} ({Mod(character.GetAttributeScore(StatType.Endurance))})\n" +
-                $"COG {character.GetAttributeScore(StatType.Cognition)} ({Mod(character.GetAttributeScore(StatType.Cognition))})\n" +
-                $"INS {character.GetAttributeScore(StatType.Insight)} ({Mod(character.GetAttributeScore(StatType.Insight))})\n" +
-                $"PRE {character.GetAttributeScore(StatType.Presence)} ({Mod(character.GetAttributeScore(StatType.Presence))})";
+            var attributes = new List<string>();
+            foreach (var attribute in new[] { StatType.Power, StatType.Agility, StatType.Endurance,
+                                               StatType.Cognition, StatType.Insight, StatType.Presence })
+            {
+                int score = StatTooltips.Build(tempUnit, "attr:" + attribute).total;
+                attributes.Add(Stat("attr:" + attribute, $"{AttributeAbbreviation(attribute)} {score} ({Mod(score)})"));
+            }
+
+            attributesText.text = string.Join("\n", attributes);
+            TooltipLinkSource.Enable(attributesText, tempUnit);
         }
 
         // Derived stats from the same temporary Unit as HP, so species, class, feats and equipment all count
         // and the numbers match what combat uses
         if (derivedStatsText != null)
         {
-            derivedStatsText.text =
-                $"BAB: {Signed(tempUnit.GetBAB())}\n" +
-                $"Defense: {tempUnit.GetDefense()}\n" +
-                $"Resolve: {Signed(tempUnit.GetSaveValue(Unit.SaveType.Resolve))}\n" +
-                $"Response: {Signed(tempUnit.GetSaveValue(Unit.SaveType.Response))}\n" +
-                $"Focus: {Signed(tempUnit.GetSaveValue(Unit.SaveType.Focus))}\n" +
-                $"Initiative: {Signed(tempUnit.GetDerivedStat(StatType.Initiative))}";
+            var derived = new List<string>
+            {
+                $"BAB: {Stat("bab", Signed(tempUnit.GetBAB()))}",
+                $"{Def(KeywordIds.Defense, "Defense")}: {Stat("defense", tempUnit.GetDefense().ToString())}",
+                $"{Def(KeywordIds.Resolve, "Resolve")}: {Stat("resolve", Signed(tempUnit.GetSaveValue(Unit.SaveType.Resolve)))}",
+                $"{Def(KeywordIds.Response, "Response")}: {Stat("response", Signed(tempUnit.GetSaveValue(Unit.SaveType.Response)))}",
+                $"{Def(KeywordIds.Focus, "Focus")}: {Stat("focus", Signed(tempUnit.GetSaveValue(Unit.SaveType.Focus)))}",
+                $"{Def(KeywordIds.Initiative, "Initiative")}: {Stat("initiative", Signed(tempUnit.GetDerivedStat(StatType.Initiative)))}",
+                $"Melee attack: {Stat("melee", Signed(StatTooltips.Build(tempUnit, "melee").total))}",
+                $"Ranged attack: {Stat("ranged", Signed(StatTooltips.Build(tempUnit, "ranged").total))}",
+                $"Melee damage: {Stat("damage", Signed(StatTooltips.Build(tempUnit, "damage").total))}",
+                $"Speed: {Stat("speed", StatTooltips.Build(tempUnit, "speed").total + " tiles")}",
+                $"{Def(KeywordIds.MassiveDamage, "Massive damage")}: {Stat("massive", StatTooltips.Build(tempUnit, "massive").total.ToString())}"
+            };
+
+            if (character.HasPsionicClass)
+            {
+                derived.Add($"{Def(KeywordIds.PowerPoints, "Power points")}: {Stat("pp", StatTooltips.Build(tempUnit, "pp").total.ToString())}");
+                derived.Add($"{Def(KeywordIds.ManifesterLevel, "Manifester level")}: {Stat("ml", StatTooltips.Build(tempUnit, "ml").total.ToString())}");
+            }
+
+            foreach (var resourceId in tempUnit.resources.Keys)
+            {
+                string name = "resource:" + resourceId;
+                derived.Add($"{LinkIfKnown(resourceId, SourceNames.Get(resourceId))}: {Stat(name, StatTooltips.Build(tempUnit, name).total.ToString())}");
+            }
+
+            derivedStatsText.text = string.Join("\n", derived);
+            TooltipLinkSource.Enable(derivedStatsText, tempUnit);
         }
 
         // Skills: total modifier (the value checks use) and governing attribute. Lists ranked skills, plus unranked
@@ -142,18 +175,22 @@ public class CharacterDetailPanel : MonoBehaviour
                 string attr = skillDef != null ? AttributeAbbreviation(skillDef.governingAttribute) : "?";
                 string tags = character.classSkills.Contains(skill) ? $"{attr}, Class" : attr;
 
+                string total = Stat("skill:" + skill, Signed(SkillResolver.GetSkillTotal(tempUnit, skill)));
+                string linkedName = Def("skill:" + skill, skillName);
+
                 string value;
                 if (ranks > 0)
-                    value = $"{Signed(SkillResolver.GetSkillTotal(tempUnit, skill))} ({ranks} {(ranks == 1 ? "rank" : "ranks")})";
+                    value = $"{total} ({ranks} {(ranks == 1 ? "rank" : "ranks")})";
                 else if (skillDef != null && skillDef.trainedOnly)
-                    value = $"{Signed(SkillResolver.GetSkillTotal(tempUnit, skill))} (trained only)";
+                    value = $"{total} (trained only)";
                 else
-                    value = $"{Signed(SkillResolver.GetSkillTotal(tempUnit, skill))} (untrained)";
+                    value = $"{total} (untrained)";
 
-                lines.Add($"{skillName} ({tags}): {value}");
+                lines.Add($"{linkedName} ({tags}): {value}");
             }
 
             skillsText.text = "<b><u>Skills</u></b>\n" + (lines.Count > 0 ? string.Join("\n", lines) : "No ranks assigned");
+            TooltipLinkSource.Enable(skillsText, tempUnit);
         }
 
         // Feats
@@ -163,15 +200,19 @@ public class CharacterDetailPanel : MonoBehaviour
             foreach (var featId in character.equippedFeatIds)
             {
                 var feat = FeatDatabase.Get(featId);
-                lines.Add(feat != null ? feat.displayName : featId);
+                lines.Add(feat != null ? Def(featId, feat.displayName) : featId);
             }
             featsText.text = "<b><u>Feats</u></b>\n" + (lines.Count > 0 ? string.Join("\n", lines) : "No feats");
+            TooltipLinkSource.Enable(featsText, tempUnit);
         }
 
-        // Traits & features: species traits, class features (passives) and background picks.
-        // Names only; full descriptions wait for tooltips
+        // Traits & features: species traits, class features (passives), choice picks and background picks,
+        // each name linked to its description
         if (featuresText != null)
+        {
             featuresText.text = BuildFeaturesText(character, liveUnit);
+            TooltipLinkSource.Enable(featuresText, tempUnit);
+        }
     }
 
     void OnBackPressed()
@@ -221,7 +262,7 @@ public class CharacterDetailPanel : MonoBehaviour
 
         var species = string.IsNullOrEmpty(character.speciesId) ? null : SpeciesDatabase.Get(character.speciesId);
         if (species != null && species.passiveIds.Count > 0)
-            sections.Add($"{species.displayName} traits: {PassiveNames(species.passiveIds)}");
+            sections.Add($"{Def(species.speciesId, species.displayName)} traits: {PassiveNames(species.passiveIds)}");
 
         //Class level-table passives at their current tier. Passives from choice picks are listed under their node instead
         var current = CurrentTiers(character.unlockedPassiveIds);
@@ -240,12 +281,12 @@ public class CharacterDetailPanel : MonoBehaviour
             foreach (var skill in character.backgroundSkillChoices)
             {
                 var def = SkillDatabase.Get(skill.ToString());
-                skills.Add(def != null ? def.displayName : skill.ToString());
+                skills.Add(def != null ? Def("skill:" + skill, def.displayName) : skill.ToString());
             }
 
             string feat = string.IsNullOrEmpty(character.backgroundFeatChoice) ? "none" : FeatName(character.backgroundFeatChoice);
             string skillList = skills.Count > 0 ? string.Join(", ", skills) : "none";
-            sections.Add($"{background.displayName} background: {feat}; {skillList}");
+            sections.Add($"{Def(background.backgroundId, background.displayName)} background: {feat}; {skillList}");
         }
 
         //Blank line between sections
@@ -260,7 +301,7 @@ public class CharacterDetailPanel : MonoBehaviour
         {
             if (effect.isPassive) continue;
 
-            string name = ActionDefinition.FormatActionName(effect.effectName);
+            string name = SourceNames.TryGetText(effect.sourceId, out _) ? Def(effect.sourceId, effect.DisplayName) : effect.DisplayName;
             if (effect.maintainerCount > 0) name += " (concentration)";
             else if (effect.lastsUntilHub) name += " (until Hub)";
             else if (!effect.isPersistent && effect.duration > 0) name += $" ({effect.duration} rd)";
@@ -300,7 +341,7 @@ public class CharacterDetailPanel : MonoBehaviour
         foreach (var id in ids)
         {
             var def = PassiveDatabase.Get(id);
-            names.Add(def != null ? def.displayName : id);
+            names.Add(def != null ? Def(id, def.displayName) : id);
         }
         return string.Join(", ", names);
     }
@@ -320,7 +361,7 @@ public class CharacterDetailPanel : MonoBehaviour
 
                 var names = new List<string>();
                 if (option.passiveUnlockIds.Count == 0)
-                    names.Add(option.displayName);
+                    names.Add(Def(option.optionId, option.displayName));
                 else
                     foreach (var id in option.passiveUnlockIds)
                         if (currentPassives.Contains(id)) names.Add(PassiveNames(new List<string> { id }));
@@ -348,7 +389,27 @@ public class CharacterDetailPanel : MonoBehaviour
     static string FeatName(string id)
     {
         var def = FeatDatabase.Get(id);
-        return def != null ? def.displayName : id;
+        return def != null ? Def(id, def.displayName) : id;
+    }
+
+    static string Def(string id, string name) => TooltipLayouts.Link("def:" + id, name);
+    static string Stat(string name, string shown) => TooltipLayouts.Link("stat:" + name, shown);
+    static string LinkIfKnown(string id, string name) => SourceNames.TryGetText(id, out _) ? Def(id, name) : name;
+
+    //The class line with each class linked: "Dreadnought 3(FC) / Telepath 1", as CharacterData.GetClassSummary writes it
+    static string ClassLinks(CharacterData character)
+    {
+        var classes = character.GetClassesInOrder();
+        if (classes.Count == 0) return "No class";
+
+        var parts = new List<string>();
+        foreach (var id in classes)
+        {
+            string name = ClassDatabase.Get(id)?.displayName ?? id;
+            string mark = classes.Count > 1 && id == character.StartingClassId ? "(FC)" : "";
+            parts.Add($"{LinkIfKnown(id, name)} {character.GetClassLevel(id)}{mark}");
+        }
+        return string.Join(" / ", parts);
     }
 
     string Signed(int value) => value >= 0 ? $"+{value}" : $"{value}";

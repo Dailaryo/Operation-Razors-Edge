@@ -28,7 +28,8 @@ public class ChoiceNodeDefinition
     {
         public string optionId;
         public string displayName;
-        public string description;
+        public string rulesText;
+        public string flavorText; //M33: optional flavor, shown under the rules text in a different style
 
         //null = no prerequisite, always selectable if node is available
         public string prerequisiteOptionId;
@@ -47,7 +48,7 @@ public class ChoiceNodeDefinition
         public ChoiceOption(
             string optionId,
             string displayName,
-            string description,
+            string rulesText,
             string prerequisiteOptionId = null,
             List<string> actionUnlockIds = null,
             List<string> passiveUnlockIds = null,
@@ -57,7 +58,7 @@ public class ChoiceNodeDefinition
         {
             this.optionId = optionId;
             this.displayName = displayName;
-            this.description = description;
+            this.rulesText = rulesText;
             this.prerequisiteOptionId = prerequisiteOptionId;
             this.actionUnlockIds = actionUnlockIds ?? new List<string>();
             this.passiveUnlockIds = passiveUnlockIds ?? new List<string>();

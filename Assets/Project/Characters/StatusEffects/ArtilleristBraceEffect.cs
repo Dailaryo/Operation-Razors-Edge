@@ -29,9 +29,9 @@ public class ArtilleristBraceEffect : StatusEffect
         return new List<StatModifier>
         {
             new StatModifier(StatType.BaseAttackBonus, 1, 1f,
-                "artillerist_brace", StatModifier.BonusType.Competence),
+                PassiveIds.ArtilleristBrace, StatModifier.BonusType.Competence),
             new StatModifier(StatType.MeleePower, 2, 1f,
-                "artillerist_brace", StatModifier.BonusType.Competence)
+                PassiveIds.ArtilleristBrace, StatModifier.BonusType.Competence)
         };
     }
 }

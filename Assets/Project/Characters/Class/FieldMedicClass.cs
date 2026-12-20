@@ -266,6 +266,14 @@ public static class FieldMedicClass
             FeatIds.Studious,
         };
 
+        def.apotheosisIds = new Dictionary<string, string>
+        {
+            { ChoiceNodeIds.FieldMedicTraumaSurgeon, PassiveIds.TSSurgeonApotheosis },
+            { ChoiceNodeIds.FieldMedicCombatMedic, ActionIds.CMMedicApotheosis },
+            { ChoiceNodeIds.FieldMedicPharmacist, ActionIds.FPPharmacistApotheosis },
+        };
+        def.rulesText = "Combat healer who stabilizes, treats and revives the squad. d8 hit die, ½ base attack bonus, good Resolve and Focus saves. Level-10 path: Trauma Surgeon, Combat Medic or Field Pharmacist."; //M33 placeholder (step 19)
+
         return def;
     }
 }

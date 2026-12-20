@@ -44,7 +44,8 @@ public static class PsionicSaveResolver
 
         if (log)
             CombatLog.Add($"{target.unitName} {power.saveType.Value} save vs {power.DisplayName}: " +
-                          $"{total} (nat {natural}) vs DC {dc} — {(saved ? "Saved" : "Failed")}");
+                          $"{total} (nat {natural}) vs DC {dc} — {(saved ? "Saved" : "Failed")}",
+                          total.Record(dc, StatBreakdowns.PowerDC(ctx.attacker, power)));
 
         if (!saved && !resolver.IsSimulation)
             target.NotifySaveFailed(power.saveType.Value, descriptors);

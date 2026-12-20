@@ -27,7 +27,7 @@ public class FPStimInjectionEffect : IActionEffect
             // Placeholder: applies +2 Power for 3 rounds
             // Stat selection UI deferred — replace Power with player-chosen stat when available
             ctx.finalTarget.AddEffect(
-                new StatBonusEffect(StatType.Power, 2, "StimInjection", StatModifier.BonusType.Morale)
+                new StatBonusEffect(StatType.Power, 2, ActionIds.FPStimInjection, StatModifier.BonusType.Morale)
                 { duration = 3 });
         }
     }

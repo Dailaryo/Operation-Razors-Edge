@@ -677,18 +677,6 @@ public class CombatManager : MonoBehaviour, ICombatInputHandler
         OnActionBarRefreshRequested?.Invoke(unit);
     }
 
-    //True if this power can be planned maximized now: it rolls variable dice, and its cost +6 PP fits both the
-    //unit's remaining power points (after earlier planned powers) and the manifestation limit
-    public bool CanMaximize(Unit unit, PsionicPowerDefinition power)
-    {
-        if (!power.hasVariableDice) return false;
-
-        ActionValidator.GetCommittedPowerPoints(unit, actionPlanner.GetActions(unit), null,
-            out int committedPP, out int committedFreeUses);
-
-        return AugmentationProcessor.Validate(unit, power, null, committedPP, committedFreeUses, maximized: true).isValid;
-    }
-
     //Manifest Defensively is a toggle for the round, like Power Attack: while threatened, this unit's powers this
     //round use a concentration check instead of provoking. Dropped at resolution if it manifests nothing
     void ToggleManifestDefensively(Unit unit)

@@ -14,7 +14,7 @@ public class WeaponsIntegrationEffect : StatusEffect
         {
             new StatModifier(StatType.Accuracy,
                 unit.GetModifier(StatType.Cognition),
-                1f, "WeaponsIntegration",
+                1f, PassiveIds.WeaponsIntegration,
                 StatModifier.BonusType.Untyped)
         };
     }

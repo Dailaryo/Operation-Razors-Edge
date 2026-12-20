@@ -55,7 +55,7 @@ public static class PowerDice
         if (log && reduced != damage)
         {
             var source = target.activeEffects.Find(e => e.MindAffectingDamageMultiplier < 1f);
-            string name = source != null ? ActionDefinition.FormatActionName(source.effectName) : "Mind-affecting resistance";
+            string name = source != null ? source.DisplayName : "Mind-affecting resistance";
             CombatLog.Add($"{target.unitName}'s {name} reduces mind-affecting damage: {damage} → {reduced}");
         }
 

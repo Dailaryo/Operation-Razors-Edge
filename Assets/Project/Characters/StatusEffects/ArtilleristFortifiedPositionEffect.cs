@@ -25,7 +25,7 @@ public class ArtilleristFortifiedPositionEffect : StatusEffect
         return new List<StatModifier>
         {
             new StatModifier(StatType.Defense,  4, 1f,
-                "fortified_position", StatModifier.BonusType.Competence)
+                PassiveIds.ArtilleristFortifiedPosition, StatModifier.BonusType.Competence)
         };
     }
 

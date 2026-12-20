@@ -1,5 +1,5 @@
-using UnityEngine;
 using System.Collections.Generic;
+using UnityEngine;
 
 //Thought Shield I–V (PF): circumstance bonus on Focus saves against mind-affecting effects (+4/+6/+8).
 //IV+: a successful save against Psychic Crush deals no damage.
@@ -9,8 +9,10 @@ public class ThoughtShieldEffect : StatusEffect
 {
     public int tier;
 
-    public ThoughtShieldEffect(int tier, int rounds) : base("ThoughtShield", rounds)
+    //sourceId: the Thought Shield tier's power ID (PowerIds.ThoughtShieldI–V), named in breakdown tooltips
+    public ThoughtShieldEffect(string sourceId, int tier, int rounds) : base("ThoughtShield", rounds)
     {
+        this.sourceId = sourceId;
         this.tier = tier;
     }
 
@@ -22,7 +24,7 @@ public class ThoughtShieldEffect : StatusEffect
 
         return new List<StatModifier>
         {
-            new StatModifier(StatType.Willpower, Bonus, 1f, "ThoughShield", StatModifier.BonusType.Circumstance)
+            new StatModifier(StatType.Focus, Bonus, 1f, sourceId, StatModifier.BonusType.Circumstance)
         };
     }
 
@@ -37,8 +39,12 @@ public class ThoughtShieldEffect : StatusEffect
 
     public override void OnRefresh(StatusEffect incoming)
     {
-        if (incoming is ThoughtShieldEffect other)
-            tier = Mathf.Max(tier, other.tier);
+        //A higher tier replaces a lower one, and the breakdown then names the higher tier's power
+        if (incoming is ThoughtShieldEffect other && other.tier > tier)
+        {
+            tier = other.tier;
+            sourceId = other.sourceId;
+        }
     }
 
     public static bool BlocksPsychicCrushDamage(Unit unit)

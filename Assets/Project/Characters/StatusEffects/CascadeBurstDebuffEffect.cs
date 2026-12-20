@@ -9,10 +9,10 @@ public class CascadeBurstDebuffEffect : StatusEffect
     {
         return new List<StatModifier>
         {
-            new StatModifier(StatType.Accuracy,   -1, 1f, "CascadeBurst", StatModifier.BonusType.Untyped),
-            new StatModifier(StatType.Evasion,    -1, 1f, "CascadeBurst", StatModifier.BonusType.Untyped),
-            new StatModifier(StatType.Fortitude,  -1, 1f, "CascadeBurst", StatModifier.BonusType.Untyped),
-            new StatModifier(StatType.Willpower,  -1, 1f, "CascadeBurst", StatModifier.BonusType.Untyped),
+            new StatModifier(StatType.Accuracy,   -1, 1f, ActionIds.CascadeBurst, StatModifier.BonusType.Untyped),
+            new StatModifier(StatType.Response,    -1, 1f, ActionIds.CascadeBurst, StatModifier.BonusType.Untyped),
+            new StatModifier(StatType.Resolve,  -1, 1f, ActionIds.CascadeBurst, StatModifier.BonusType.Untyped),
+            new StatModifier(StatType.Focus,  -1, 1f, ActionIds.CascadeBurst, StatModifier.BonusType.Untyped),
         };
     }
 

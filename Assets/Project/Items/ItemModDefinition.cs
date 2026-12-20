@@ -6,7 +6,8 @@ public class ItemModDefinition
     // Identity
     public string modId;
     public string displayName;
-    public string description;
+    public string rulesText;
+    public string flavorText; //M33: optional flavor, shown under the rules text in a different style
     public int techTier;
     public int baseValue;
 
@@ -24,7 +25,7 @@ public class ItemModDefinition
     public ItemModDefinition(
         string modId,
         string displayName,
-        string description,
+        string rulesText,
         int techTier = 6,
         int baseValue = 0,
         List<ItemType> compatibleItemTypes = null,
@@ -34,7 +35,7 @@ public class ItemModDefinition
     {
         this.modId = modId;
         this.displayName = displayName;
-        this.description = description;
+        this.rulesText = rulesText;
         this.techTier = techTier;
         this.baseValue = baseValue;
         this.compatibleItemTypes = compatibleItemTypes ?? new List<ItemType>();

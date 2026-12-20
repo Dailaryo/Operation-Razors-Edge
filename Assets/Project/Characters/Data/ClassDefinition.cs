@@ -6,7 +6,8 @@ public class ClassDefinition
     //Identity
     public string classId;
     public string displayName;
-    public string description; //M30: Class screen description pane; unset shows "Description pending" (authored in the sourcebook class passes)
+    public string rulesText; //Class screen description pane and tooltips; unset shows "Description pending" (sourcebook class passes)
+    public string flavorText; //M33: optional flavor, shown under the rules text in a different style
     public StatType statBias;
 
     //Combat Progression
@@ -65,6 +66,10 @@ public class ClassDefinition
 
     //Level Table
     public Dictionary<int, List<ClassLevelEntry>> levelTable;
+
+    //M33: each level-10 path option's Apotheosis (a passive or action ID), for the Class screen and the path options.
+    //Null = not implemented yet (Artillerist). Set in each class's Create()
+    public Dictionary<string, string> apotheosisIds = new Dictionary<string, string>();
     public ResourceDefinition resource;
 
     //Psionic dependencies
@@ -312,6 +317,8 @@ public class ClassDefinition
     {
         public string resourceId;
         public string displayName;
+        public string rulesText; //M33: tooltip text (what the pool is for, how it refills); placeholders in step 19
+        public string flavorText; //M33: optional flavor, shown under the rules text in a different style
 
         public enum RegenMode
         {

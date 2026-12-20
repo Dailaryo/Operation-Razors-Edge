@@ -42,6 +42,8 @@ public static class SkillCheckExecutor
                 autoSuccess = skillCheck.checkMode == SkillCheckDefinition.CheckMode.FixedDC && modifier >= dc,
                 minimumRoll = (skillCheck.checkMode == SkillCheckDefinition.CheckMode.FixedDC && modifier < dc)
                     ?Mathf.Clamp(dc-modifier, 1, 20 ) : 0,
+                unit = context.attacker, //M33
+                dcParts = DCBreakdown(skillCheck, context.dcOverride), //M33
                 description = skillCheck.description
             };
 
@@ -60,10 +62,13 @@ public static class SkillCheckExecutor
             case SkillCheckDefinition.CheckMode.Opposed:
                 if (context.defenderTotalOverride.HasValue)
                 {
-                    //Attacker rolls normally; defender total is supplied by caller
-                    result = SkillResolver.Resolve(context.attacker, skillCheck.skill, context.defenderTotalOverride.Value);
+                    //Attacker always rolls (an opposed check has no automatic success); defender total is supplied by caller
+                    result = SkillResolver.Resolve(context.attacker, skillCheck.skill, context.defenderTotalOverride.Value,
+                                                   allowAutoSuccess: false);
                     result.dc = context.defenderTotalOverride.Value;
 
+                    //Opposed: ties go to the defender (Resolve's success is "meets the DC")
+                    result.success = result.total > result.dc;
 
                     //The defender's side is a saving throw: a natural 20 always saves (the check fails),
                     //a natural 1 always fails (the check succeeds)
@@ -126,7 +131,7 @@ public static class SkillCheckExecutor
             if (context.defenderNaturalRoll == 1 || context.defenderNaturalRoll == 20)
                 logLine += $" (defender's save: natural {context.defenderNaturalRoll})";
 
-            CombatLog.Add(logLine);
+            CombatLog.Add(logLine, Record(skillCheck, context, result)); //M33: roll record (step 17)
         }
         else if (context.callerContext == SkillCheckContext.CallerContext.Dialogue
             && context.showPreview)
@@ -134,13 +139,13 @@ public static class SkillCheckExecutor
             //Only log player-initiated dialogue checks, passive checks run silently
             CombatLog.Add($"[Dialogue] {context.attacker.unitName} {skillCheck.description}: " +
                   $"{result.total} vs {result.dc} — " +
-                  $"{(result.success ? "Success" : "Failure")}");
+                  $"{(result.success ? "Success" : "Failure")}", Record(skillCheck, context, result)); //M33
         }
         else if (context.callerContext == SkillCheckContext.CallerContext.Psionic)
         {
             CombatLog.Add($"[Concentration] {context.attacker.unitName} {skillCheck.description}: " +
                           $"{result.total} vs {result.dc} — " +
-                          $"{(result.success ? "Success" : "Failure")}");
+                          $"{(result.success ? "Success" : "Failure")}", Record(skillCheck, context, result)); //M33
         }
 
         //Step 8: Fire callback
@@ -167,9 +172,69 @@ public static class SkillCheckExecutor
             isOpposed = isOpposed,
             autoSuccess = autoSuccess,
             minimumRoll = autoSuccess ? 0 : Mathf.Clamp(dc - modifier, 1, 20),
+            unit = unit, //M33
+            dcParts = DCBreakdown(def, dcOverride), //M33
             description = def.description
         };
 
         OnPreviewRequested?.Invoke(preview);
+    }
+
+    //M33: how the DC is built, for the preview's DC tooltip and the log record. Null for opposed checks
+    public static StatBreakdown DCBreakdown(SkillCheckDefinition check, int? dcOverride)
+    {
+        if (check.checkMode != SkillCheckDefinition.CheckMode.FixedDC) return null;
+
+        var breakdown = new StatBreakdown("DC");
+        if (dcOverride.HasValue)
+        {
+            breakdown.AddBase("Set by the action", dcOverride.Value);
+            breakdown.total = dcOverride.Value;
+            return breakdown;
+        }
+
+        int difficulty = DifficultySettings.GetSkillCheckDCModifier();
+        breakdown.AddBase("Base", check.fixedDC);
+        if (difficulty != 0) breakdown.AddPart("Difficulty", difficulty);
+        breakdown.total = check.fixedDC + difficulty;
+        return breakdown;
+    }
+
+    //M33: the log line's record: the d20 and every skill part, against the DC or the defender's total and its parts
+    static StatBreakdown Record(SkillCheckDefinition check, SkillCheckContext context, SkillCheckResult result)
+    {
+        var skillParts = StatBreakdowns.Skill(context.attacker, check.skill);
+        if (skillParts == null) return null;
+
+        var record = new StatBreakdown($"{context.attacker.unitName}'s {skillParts.label} check");
+        if (!result.autoSuccess) record.AddBase("d20", result.roll);
+        record.AddLines(skillParts);
+        record.total = result.total;
+
+        bool opposed = check.checkMode == SkillCheckDefinition.CheckMode.Opposed;
+        StatBreakdown against = opposed ? DefenderParts(check, context, result) : DCBreakdown(check, context.dcOverride);
+        string target = opposed ? against?.label ?? "the defender's roll" : "DC";
+        string outcome = result.autoSuccess ? "automatic success (the bonus alone meets it)"
+            : result.success ? "success" : "failure";
+
+        record.SetVersus(target, result.dc, against, outcome);
+        return record;
+    }
+
+    //The defender's side of an opposed check: its save's parts when a save is the opposition (Demoralize, Neural
+    //Intrusion, System Override), otherwise its d20 and skill parts (Feint)
+    static StatBreakdown DefenderParts(SkillCheckDefinition check, SkillCheckContext context, SkillCheckResult result)
+    {
+        if (context.defenderTotalOverride.HasValue) return context.defenderParts;
+        if (context.defender == null) return null;
+
+        var skill = StatBreakdowns.Skill(context.defender, check.opposedSkill);
+        if (skill == null) return null;
+
+        var parts = new StatBreakdown($"{context.defender.unitName}'s {skill.label}");
+        parts.AddBase("d20", result.defenderRoll);
+        parts.AddLines(skill);
+        parts.total = result.dc;
+        return parts;
     }
 }

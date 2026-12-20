@@ -32,6 +32,7 @@ public class DemoralizeEffect : IActionEffect
             showPreview = false,
             defenderTotalOverride = defenderTotal.total,
             defenderNaturalRoll = defenderTotal.natural,
+            defenderParts = defenderTotal.parts, //M33: the save's parts for the log record
             onResult = result =>
             {
                 if (!result.success) return;

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class AcrobaticMovementActionEffect : IActionEffect
+public class AcrobaticMovementActionEffect : IActionEffect, IRulesTextSource
 {
     public void Execute(ActionContext ctx, CombatResolver resolver)
     {
@@ -37,5 +37,11 @@ public class AcrobaticMovementActionEffect : IActionEffect
         };
 
         SkillCheckExecutor.Execute(context);
+    }
+
+    //M33: {dc} in the rules text. It depends on the threatening enemy, so it shows as a formula
+    public void AddRulesValues(RulesValues values)
+    {
+        values.Add("dc", "10 + the threatening enemy's POW and AGI modifiers (10 with no threat)");
     }
 }

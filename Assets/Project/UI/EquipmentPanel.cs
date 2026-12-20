@@ -101,6 +101,7 @@ public class EquipmentPanel : MonoBehaviour
                 var button = obj.GetComponent<Button>();
                 if (button != null)
                     button.onClick.AddListener(() => OnSlotSelected(capturedSlot));
+                TooltipTrigger.Attach(obj.transform, "item:" + instance.definitionId, new ItemTooltips.Context(instance, currentCharacter)); //M33
             }
             else
             {
@@ -130,6 +131,7 @@ public class EquipmentPanel : MonoBehaviour
             var button = obj.GetComponent<Button>();
             if (button != null)
                 button.onClick.AddListener(() => OnInventoryItemSelected(capturedItem));
+            TooltipTrigger.Attach(obj.transform, "item:" + item.definitionId, new ItemTooltips.Context(item, currentCharacter)); //M33
         }
     }
 

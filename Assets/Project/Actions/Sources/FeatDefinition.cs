@@ -6,7 +6,8 @@ public class FeatDefinition
     //Identity
     public string featId;
     public string displayName;
-    public string description;
+    public string rulesText;
+    public string flavorText; //M33: optional flavor, shown under the rules text in a different style
 
     //Taxonomy
     public enum FeatCategory
@@ -50,7 +51,7 @@ public class FeatDefinition
     public FeatDefinition(
         string featId,
         string displayName,
-        string description,
+        string rulesText,
         FeatCategory category,
         List<FeatTag> tags = null,
         int requiredLevel = 1,
@@ -59,12 +60,14 @@ public class FeatDefinition
         IActionSource actionSource = null,
         IEffectSource effectSource = null,
         StealthBreakProfile stealthBreakProfile = null,
-        int maxTakes = 1
+        int maxTakes = 1,
+        string flavor = null //M33: flavor text (step 18)
     )
     {
         this.featId = featId;
         this.displayName = displayName;
-        this.description = description;
+        this.rulesText = rulesText;
+        this.flavorText = flavor;
         this.category = category;
         this.tags = tags ?? new List<FeatTag>();
         this.requiredLevel = requiredLevel;

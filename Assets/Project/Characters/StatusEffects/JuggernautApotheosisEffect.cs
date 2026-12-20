@@ -29,7 +29,7 @@ public class JuggernautApotheosisStatEffect : StatusEffect
         return new List<StatModifier>
         {
             new StatModifier(StatType.Power, 10, 1f,
-                "juggernaut_apotheosis", StatModifier.BonusType.Untyped)
+                PassiveIds.JuggernautApotheosis, StatModifier.BonusType.Untyped)
         };
     }
 }

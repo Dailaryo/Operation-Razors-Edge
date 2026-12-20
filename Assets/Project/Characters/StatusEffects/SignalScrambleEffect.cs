@@ -15,7 +15,7 @@ public class SignalScrambleEffect : StatusEffect
     {
         return new List<StatModifier>
         {
-            new StatModifier(StatType.Accuracy, -penalty, 1f, "SignalScramble",
+            new StatModifier(StatType.Accuracy, -penalty, 1f, StatusEffectIds.SignalScramble,
                 StatModifier.BonusType.Untyped)
         };
     }

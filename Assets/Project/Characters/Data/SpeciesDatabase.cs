@@ -10,7 +10,8 @@ public static class SpeciesDatabase
             { SpeciesIds.Promethean, new SpeciesDefinition(
                 speciesId:   SpeciesIds.Promethean,
                 displayName: "Promethean",
-                description: "Homo sapiens. Baseline humanity, the genome every Project Prometheus genotype was engineered " +
+                rulesText:   "+2 to one attribute of your choice.", //M33 placeholder (step 19)
+                flavor:  "Homo sapiens. Baseline humanity, the genome every Project Prometheus genotype was engineered " +
                              "from. Prometheans trade the specialised gifts of the genotypes for adaptability."
                 //DEFERRED (sourcebook species pass): remaining Promethean traits
             )
@@ -20,7 +21,8 @@ public static class SpeciesDatabase
             { SpeciesIds.Delphin, new SpeciesDefinition(
                 speciesId: SpeciesIds.Delphin,
                 displayName: "Delphin",
-                description: "Homo sapiens delphus. Engineered from dolphin genetic material, Delphins are defined by exceptional cognitive capacity at the cost of physical agility and intuition. Their echolocation renders conventional concealment largely irrelevant within close range.",
+                rulesText:   $"+2 POW, −2 AGI, +4 COG, −4 INS. Trait: [[{PassiveIds.BlindSight}]].", //M33 placeholder (step 19)
+                flavor:  "Homo sapiens delphus. Engineered from dolphin genetic material, Delphins are defined by exceptional cognitive capacity at the cost of physical agility and intuition. Their echolocation renders conventional concealment largely irrelevant within close range.",
                 statBonuses: new List<StatModifier>
                 {
                     new StatModifier(StatType.Power, 2, 1f, SpeciesIds.Delphin, StatModifier.BonusType.Racial),
@@ -36,7 +38,8 @@ public static class SpeciesDatabase
             { SpeciesIds.Pentian, new SpeciesDefinition(
                 speciesId:   SpeciesIds.Pentian,
                 displayName: "Pentian",
-                description: "Homo sapiens penitus. Engineered for high-gravity environments and radiation-heavy conditions. " +
+                rulesText:   $"+6 POW, −2 AGI, +2 END, −2 COG, −2 PRE, +2 natural armor, +1 base attack bonus. Traits: [[{PassiveIds.JuggernautPassive}]], [[{PassiveIds.LowLightVision}]]. Bonus feat: [[{FeatIds.SimpleWeaponsProficiency}]].", //M33 placeholder (step 19)
+                flavor:  "Homo sapiens penitus. Engineered for high-gravity environments and radiation-heavy conditions. " +
                              "Physically exceptional, mentally diminished. Shorter lifespan due to metabolic demands.",
                 statBonuses: new List<StatModifier>
                 {
@@ -61,7 +64,8 @@ public static class SpeciesDatabase
             { SpeciesIds.Cryptian, new SpeciesDefinition(
                 speciesId:   SpeciesIds.Cryptian,
                 displayName: "Cryptian",
-                description: "Homo sapiens cryptus. A further modification of the Phytonian genome. " +
+                rulesText:   $"+2 AGI, −2 END, +2 COG, +2 PRE. Traits: [[{PassiveIds.CryptianEmpathicSense}]], [[{PassiveIds.CryptianSleepImmunity}]], [[{PassiveIds.CryptianFocusSaveBonus}]], [[{PassiveIds.CryptianConcealedDetection}]], [[{PassiveIds.CryptianLightSensitivity}]].", //M33 placeholder (step 19)
+                flavor:  "Homo sapiens cryptus. A further modification of the Phytonian genome. " +
                              "Cryptians carry a latent empathic architecture that allows them to read " +
                              "emotional states and behavioral cues at exceptional resolution. " +
                              "Communities are paradoxically isolationist — the same sensitivity that " +
@@ -88,7 +92,8 @@ public static class SpeciesDatabase
             { SpeciesIds.Osteo, new SpeciesDefinition(
                 speciesId:   SpeciesIds.Osteo,
                 displayName: "Osteo",
-                description: "Homo sapiens osteus. Illegally engineered genotype with enhanced aggression, increased muscle mass, " +
+                rulesText:   $"+4 POW, −2 COG, −2 PRE. Traits: [[{PassiveIds.OsteoCombatConditioning}]], [[{PassiveIds.OsteoSkeletalHardening}]], [[{PassiveIds.OsteoAggressionAura}]]. Bonus feat: [[{FeatIds.SimpleWeaponsProficiency}]].", //M33 placeholder (step 19)
+                flavor:  "Homo sapiens osteus. Illegally engineered genotype with enhanced aggression, increased muscle mass, " +
                              "and Neanderthal skeletal density. Shorter lifespan than baseline humans due to metabolic strain. " +
                              "Pronounced brow ridge and heavy jaw; moves and fights with the confidence of something that has " +
                              "never needed to calculate odds.",
@@ -101,7 +106,7 @@ public static class SpeciesDatabase
                 passiveIds: new List<string>
                 {
                     PassiveIds.OsteoCombatConditioning,
-                    PassiveIds.OsteoFortitudeHardening,
+                    PassiveIds.OsteoSkeletalHardening,
                     PassiveIds.OsteoAggressionAura,
                 },
                 bonusFeatIds: new List<string>
@@ -112,7 +117,8 @@ public static class SpeciesDatabase
             { SpeciesIds.Radix, new SpeciesDefinition(
                 speciesId:   SpeciesIds.Radix,
                 displayName: "Radix",
-                description: "Homo sapiens radix. Engineered for harsh terrestrial environments. " +
+                rulesText:   $"+2 END, −2 PRE. Speed 4. Traits: [[{PassiveIds.RadixDarkvision}]], [[{PassiveIds.RadixStability}]], [[{PassiveIds.RadixToxinResilience}]], [[{PassiveIds.RadixPsionicResilience}]], [[{PassiveIds.RadixStructuralIntuition}]], [[{PassiveIds.RadixRepairAptitude}]]. Bonus feat: [[{FeatIds.SimpleWeaponsProficiency}]].", //M33 placeholder (step 19)
+                flavor: "Homo sapiens radix. Engineered for harsh terrestrial environments. " +
                              "Stockier and shorter than baseline humans, with a genotype-wide modified dwarfism " +
                              "that Project Prometheus was never able to eliminate. Renowned for stubbornness, " +
                              "metabolic hardiness, and the tenacity to outlast every expectation attached to their stature.",
@@ -141,7 +147,8 @@ public static class SpeciesDatabase
             { SpeciesIds.Phytonian, new SpeciesDefinition(
                 speciesId:   SpeciesIds.Phytonian,
                 displayName: "Phytonian",
-                description: "Homo sapiens phytonius. The first successful Project Prometheus genotype, adapted for " +
+                rulesText:   $"+2 AGI, −2 END. +1 manifester level on your first psionic class level. Traits: [[{PassiveIds.LowLightVision}]], [[{PassiveIds.PhytonianSleepImmunity}]], [[{PassiveIds.PhytonianPsionicAwareness}]], [[{PassiveIds.PhytonianEmpathicSenses}]], [[{PassiveIds.PhytonianConcealedPassage}]]. Bonus feat: [[{FeatIds.SimpleWeaponsProficiency}]].", //M33 placeholder (step 19)
+                flavor: "Homo sapiens phytonius. The first successful Project Prometheus genotype, adapted for " +
                              "lower-gravity worlds. Shorter, slimmer and more agile than Prometheans, but physically frail. " +
                              "An extended lifespan of up to ten times the baseline produces insular communities and acute " +
                              "cognition, and Phytonians manifest psychic ability more readily than Prometheans.",

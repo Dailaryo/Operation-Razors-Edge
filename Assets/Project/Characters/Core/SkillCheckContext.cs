@@ -15,4 +15,5 @@ public class SkillCheckContext
     public int? dcOverride; //For dynamic DCs
     public int? defenderTotalOverride; //For non-skill opposition
     public int? defenderNaturalRoll;   //Natural d20 of a defender's saving throw used as defenderTotalOverride: 20 always saves, 1 always fails
+    public StatBreakdown defenderParts; //M33: the defender's save parts (SaveRoll.parts) when defenderTotalOverride is a save, for the log record
 }

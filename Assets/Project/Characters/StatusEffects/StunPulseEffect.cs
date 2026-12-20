@@ -13,7 +13,7 @@ public class StunPulseEffect : StatusEffect
                 StatType.Accuracy,
                 -1,
                 1f,
-                "StunPulse",
+                StatusEffectIds.StunPulse,
                 StatModifier.BonusType.Untyped)
         };
     }

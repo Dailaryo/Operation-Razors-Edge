@@ -303,8 +303,16 @@ public static class TelepathClass
         {
             FeatIds.Attentive, FeatIds.BlindFight, FeatIds.CombatExpertise, FeatIds.Confident,
             FeatIds.Deceptive, FeatIds.Educated, FeatIds.Focused, FeatIds.FrightfulPresence,
-            FeatIds.IronWill, FeatIds.Renown, FeatIds.Stealthy, FeatIds.Studious,
+            FeatIds.IronFocus, FeatIds.Renown, FeatIds.Stealthy, FeatIds.Studious,
         };
+
+        def.apotheosisIds = new Dictionary<string, string>
+        {
+            { ChoiceNodeIds.TelepathEmpath, PassiveIds.EmpathApotheosis },
+            { ChoiceNodeIds.TelepathInquisitor, PassiveIds.InquisitorApotheosis },
+            { ChoiceNodeIds.TelepathDominator, PassiveIds.DominatorApotheosis },
+        };
+        def.rulesText = $"Psionic manifester who spends [[{KeywordIds.PowerPoints}]] on mental powers. d6 hit die, ½ base attack bonus, good Focus saves. Level-10 path: Empath, Inquisitor or Dominator."; //M33 placeholder (step 19)
 
         return def;
     }

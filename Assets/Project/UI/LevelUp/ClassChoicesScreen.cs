@@ -120,10 +120,11 @@ public class ClassChoicesScreen : LevelUpScreen
             row.pickButton.onClick.AddListener(() => AddPick(session, optionId));
 
         string prereqName = GetOptionName(node, option.prerequisiteOptionId);
-        string description = option.description + (prereqName != null ? $"\n\nRequires: {prereqName}" : "");
+        string description = option.rulesText + (prereqName != null ? $"\n\nRequires: {prereqName}" : "") + ApotheosisLine(optionId);
 
         row.nameButton.onClick.RemoveAllListeners();
         row.nameButton.onClick.AddListener(() => session.ShowDescription(option.displayName, description));
+        TooltipTrigger.Attach(row.nameButton, "def:" + optionId, session.PreviewUnit); //M33
     }
 
     FeatRow SpawnRow()
@@ -132,6 +133,15 @@ public class ClassChoicesScreen : LevelUpScreen
         row.gameObject.SetActive(true);
         spawnedRows.Add(row);
         return row;
+    }
+
+    //M33: a level-10 path option names its Apotheosis, linked to its description ([[id]]; the pane fills the link)
+    static string ApotheosisLine(string optionId)
+    {
+        foreach (var classDef in ClassDatabase.Definitions.Values)
+            if (classDef.apotheosisIds.TryGetValue(optionId, out string apotheosisId))
+                return apotheosisId != null ? $"\n\nApotheosis: [[{apotheosisId}]]" : "\n\nApotheosis: pending";
+        return "";
     }
 
     void AddPick(LevelUpUIController session, string optionId)

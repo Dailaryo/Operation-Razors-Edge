@@ -7,7 +7,7 @@ public class FeignedEffect : StatusEffect
 
     public FeignedEffect(Unit target): base("Feigned", 1)
     {
-        //Negate their ability bonus to evasion
+        //Negate their ability bonus to Defense
         agilityPenalty = Mathf.Min(0,-target.GetModifier(StatType.Agility));
         isHarmful = true;
     }
@@ -17,7 +17,7 @@ public class FeignedEffect : StatusEffect
         return new List<StatModifier>
         {
             new StatModifier(StatType.Defense, agilityPenalty, 1f,
-            "feigned", StatModifier.BonusType.Untyped)
+            ActionIds.Feint, StatModifier.BonusType.Untyped)
         };
     }
 }

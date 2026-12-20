@@ -29,7 +29,7 @@ public static class AnyhaMcRae
 
         // Background selections
         // Psychic (choose 2): Diplomacy and SenseMotive are already class skills → +1 competence each.
-        data.backgroundFeatChoice = FeatIds.IronWill;
+        data.backgroundFeatChoice = FeatIds.IronFocus;
         data.backgroundSkillChoices = new List<SkillType>
         {
             SkillType.Diplomacy,
@@ -49,7 +49,7 @@ public static class AnyhaMcRae
         // Feats: universal 1, 4, 7, 10, 13, 16, 19 | Telepath 3, 6, 9, 13, 16, 19 (Telepath bonus feat list)
         route[1].feats.Add(FeatIds.ImprovedInitiative);
         route[1].feats.Add(FeatIds.SimpleWeaponsProficiency);     // species grant
-        route[1].feats.Add(FeatIds.IronWill);                     // background grant
+        route[1].feats.Add(FeatIds.IronFocus);                     // background grant
         route[3].feats.Add(FeatIds.Studious);                     // class
         route[4].feats.Add(FeatIds.Dodge);
         route[6].feats.Add(FeatIds.Deceptive);                    // class

@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class ArtilleristSuppressionFireEffect : IActionEffect
+public class ArtilleristSuppressionFireEffect : IActionEffect, IRulesTextSource
 {
+    private const string DcClass = ClassIds.Dreadnought;
+    private const StatType DcAbility = StatType.Power;
     public void Execute(ActionContext ctx, CombatResolver resolver)
     {
         if (resolver.IsSimulation) return;
@@ -14,7 +16,8 @@ public class ArtilleristSuppressionFireEffect : IActionEffect
 
         List<Vector2Int> lineTiles = GetLineTiles(attackerPos, targetPos);
 
-        int saveDC = ctx.attacker.GetClassFeatureDC(ClassIds.Dreadnought, StatType.Power); //M32: Dreadnought level
+        int saveDC = ctx.attacker.GetClassFeatureDC(DcClass, DcAbility); //M32: Dreadnought level
+        var dcParts = StatBreakdowns.ClassFeatureDC(ctx.attacker, DcClass, DcAbility, "Suppression Fire DC"); //M33: for the log records
 
         foreach (Unit unit in resolver.GetAllUnits())
         {
@@ -39,7 +42,7 @@ public class ArtilleristSuppressionFireEffect : IActionEffect
 
             // Other units on the line make a save
             var saveRoll = unit.RollSave(Unit.SaveType.Resolve);
-            CombatLog.Add($"{unit.unitName} Suppression Fire save: {saveRoll} vs DC {saveDC}");
+            CombatLog.Add($"{unit.unitName} Suppression Fire save: {saveRoll} vs DC {saveDC}", saveRoll.Record(saveDC, dcParts));
 
             if (saveRoll < saveDC && !resolver.IsSimulation)
             {
@@ -67,5 +70,11 @@ public class ArtilleristSuppressionFireEffect : IActionEffect
         }
 
         return tiles;
+    }
+
+    //M33: {dc} in the rules text, from the same class and ability Execute uses
+    public void AddRulesValues(RulesValues values)
+    {
+        values.AddClassFeatureDC("dc", DcClass, DcAbility, "Suppression Fire DC");
     }
 }

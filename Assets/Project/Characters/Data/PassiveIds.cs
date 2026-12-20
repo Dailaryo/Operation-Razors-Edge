@@ -133,7 +133,7 @@ public static class PassiveIds
 
     // Osteo species traits
     public const string OsteoCombatConditioning = "osteo_combat_conditioning";
-    public const string OsteoFortitudeHardening = "osteo_fortitude_hardening";
+    public const string OsteoSkeletalHardening = "osteo_skeletal_hardening";
     public const string OsteoAggressionAura     = "osteo_aggression_aura";
 
     // Dreadnought — Base Class Features

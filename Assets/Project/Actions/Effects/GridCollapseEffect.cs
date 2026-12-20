@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class GridCollapseEffect : IActionEffect
+public class GridCollapseEffect : IActionEffect, IRulesTextSource
 {
+    private const string DcClass = ClassIds.Technosavant;
+    private const StatType DcAbility = StatType.Cognition;
     public void Execute(ActionContext ctx, CombatResolver resolver)
     {
         if (ctx.attacker == null || resolver.IsSimulation) return;
@@ -30,7 +32,8 @@ public class GridCollapseEffect : IActionEffect
 
         int targets = Mathf.Min(3, enemies.Count);
 
-        int dc = 10 + ctx.attacker.GetModifier(StatType.Cognition);
+        int dc = ctx.attacker.GetClassFeatureDC(DcClass, DcAbility); //Class feature DC: Technosavant level
+        var dcParts = StatBreakdowns.ClassFeatureDC(ctx.attacker, DcClass, DcAbility, "Grid Collapse DC"); //M33: for the log records
 
         for (int i = 0; i < targets; i++)
         {
@@ -43,7 +46,7 @@ public class GridCollapseEffect : IActionEffect
                 if (!resolver.IsSimulation)
                 {
                     target.AddEffect(new LoseNextActionEffect());
-                    CombatLog.Add($"{target.unitName}: Grid Collapse — loses next action.");
+                    CombatLog.Add($"{target.unitName}: Grid Collapse — loses next action.", saveTotal.Record(dc, dcParts));
 
                     if (margin >= 5)
                     {
@@ -54,8 +57,14 @@ public class GridCollapseEffect : IActionEffect
             }
             else
             {
-                CombatLog.Add($"{target.unitName} resists Grid Collapse.");
+                CombatLog.Add($"{target.unitName} resists Grid Collapse.", saveTotal.Record(dc, dcParts));
             }
         }
+    }
+
+    //M33: {dc} in the rules text, from the same class and ability Execute uses
+    public void AddRulesValues(RulesValues values)
+    {
+        values.AddClassFeatureDC("dc", DcClass, DcAbility, "Grid Collapse DC");
     }
 }

@@ -13,7 +13,7 @@ public class CommandPresenceEffect : StatusEffect
         int presenceMod = Mathf.Max(0, unit.GetModifier(StatType.Presence));
         return new List<StatModifier>
         {
-            new StatModifier(StatType.Initiative, presenceMod, 1f, "CommandPresence",
+            new StatModifier(StatType.Initiative, presenceMod, 1f, PassiveIds.CommandPresence,
                 StatModifier.BonusType.Untyped)
         };
     }

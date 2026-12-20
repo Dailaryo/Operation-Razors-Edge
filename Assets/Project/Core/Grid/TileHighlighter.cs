@@ -27,8 +27,10 @@ public class TileHighlighter : MonoBehaviour
             HandleClick();
         }
 
-        //Right-click: the single cancel path (targeting first, then Maximize, then the last planned action)
-        if (Input.GetMouseButtonDown(1) && combat != null)
+        //Right-click: the single cancel path (targeting first, then Maximize, then the last planned action).
+        //While a tooltip is showing the right-click belongs to the tooltip service (pinning), so nothing is cancelled
+        bool tooltipShowing = TooltipService.Instance != null && TooltipService.Instance.IsShowing;
+        if (Input.GetMouseButtonDown(1) && combat != null && !tooltipShowing)
             combat.Cancel();
     }
 

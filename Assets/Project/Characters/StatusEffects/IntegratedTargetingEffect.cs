@@ -24,7 +24,7 @@ public class IntegratedTargetingEffect : StatusEffect
                 StatType.Accuracy,
                 1,
                 1f,
-                "IntegratedTargeting",
+                PassiveIds.IntegratedTargeting,
                 StatModifier.BonusType.Equipment)
         };
     }

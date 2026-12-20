@@ -75,6 +75,7 @@ public class StoragePanel : MonoBehaviour
                     selectedCharacterItem = null;
                     RefreshButtons();
                 });
+            TooltipTrigger.Attach(obj.transform, "item:" + captured.definitionId, new ItemTooltips.Context(captured)); //M33
         }
     }
 
@@ -109,6 +110,7 @@ public class StoragePanel : MonoBehaviour
                         selectedStorageItem = null;
                         RefreshButtons();
                     });
+                TooltipTrigger.Attach(obj.transform, "item:" + captured.definitionId, new ItemTooltips.Context(captured)); //M33
             }
         }
     }

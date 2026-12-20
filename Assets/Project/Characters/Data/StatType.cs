@@ -13,9 +13,9 @@ public enum StatType
     //Derived
     MeleePower,
     Accuracy,
-    Evasion,
-    Fortitude,
-    Willpower,
+    Response,
+    Resolve,
+    Focus,
     Initiative,
     BaseAttackBonus,
     MoveSpeed,

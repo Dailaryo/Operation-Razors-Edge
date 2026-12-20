@@ -13,7 +13,7 @@ public class StunnedEffect : StatusEffect
         int agilityBonus = Mathf.Max(0, unit.GetModifier(StatType.Agility));
         return new List<StatModifier>
         {
-            new StatModifier(StatType.Defense, -(agilityBonus + 2), 1f, "Stunned", StatModifier.BonusType.Untyped)
+            new StatModifier(StatType.Defense, -(agilityBonus + 2), 1f, StatusEffectIds.Stunned, StatModifier.BonusType.Untyped)
         };
     }
 }

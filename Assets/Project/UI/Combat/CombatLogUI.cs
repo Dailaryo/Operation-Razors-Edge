@@ -10,6 +10,11 @@ public class CombatLogUI : MonoBehaviour
     void OnEnable()
     {
         logText.text = "";
+
+        //M33: roll lines are links; hovering one shows its parts
+        logText.raycastTarget = true;
+        if (logText.GetComponent<TooltipLinkSource>() == null)
+            logText.gameObject.AddComponent<TooltipLinkSource>();
         CombatLog.OnLogAdded += AddEntry;
     }
 

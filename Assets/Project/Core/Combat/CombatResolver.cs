@@ -1162,12 +1162,12 @@ public class CombatResolver
         CombatLog.Add($"{target.unitName} takes {actual} damage{reduction}. HP: {target.currentHP}");
 
         //Massive damage (d20 Modern): a single hit at or above the threshold that leaves the target above 0 HP
-        //forces a Resolve (Fortitude) save, DC 15. Failure drops it straight to -1 HP and dying.
+        //forces a Resolve save, DC 15. Failure drops it straight to -1 HP and dying.
         //A hit that already took the target to 0 or lower skips the check
         if (actual >= target.GetMassiveDamageThreshold() && target.currentHP > 0)
         {
             var saveRoll = target.RollSave(Unit.SaveType.Resolve);
-            CombatLog.Add($"{target.unitName} massive damage check: rolled {saveRoll} vs DC 15");
+            CombatLog.Add($"{target.unitName} massive damage check: rolled {saveRoll} vs DC 15", saveRoll.Record(15));
 
             if (saveRoll < 15)
             {
@@ -1300,13 +1300,33 @@ public class CombatResolver
         int defense = ctx.finalTarget.GetDefense();
 
         bool isMeleeAttack = attackType == ActionDefinition.AttackType.Melee;
-        Debug.Log($"Attack Roll: {roll} + acc {accuracy} [{ctx.attacker.DescribeAccuracy(isMeleeAttack)}] + BAB {bab} " +
-                  $"+ mod {ctx.attackRollModifier} = {attackTotal} vs {defense}" +
-          (ctx.finalTarget.IsFlatFooted ? " (target flat-footed: no Agility bonus)" : "") +
-          (roll == 20 ? " (natural 20: automatic hit)" : roll == 1 ? " (natural 1: automatic miss)" : ""));
 
         //d20: a natural 1 always misses, a natural 20 always hits (critical threats are deferred until criticals exist)
         bool hit = roll == 20 || (roll != 1 && attackTotal >= defense);
+
+        //M33: the attack roll in the player log, with its parts as a record: the d20, the attack bonus (BAB included),
+        //what accuracy carried beyond it (the weapon proficiency penalty) and situational modifiers
+        if (!isSimulation)
+        {
+            var record = new StatBreakdown($"{ctx.attacker.unitName}'s attack roll");
+            record.AddBase("d20", roll);
+
+            var bonus = StatBreakdowns.Attack(ctx.attacker, isMeleeAttack);
+            record.AddLines(bonus);
+
+            int notProficient = accuracy + bab - bonus.total;
+            if (notProficient != 0) record.AddPart("Not proficient", notProficient);
+            if (ctx.attackRollModifier != 0) record.AddPart("Situational", ctx.attackRollModifier);
+            record.total = attackTotal;
+
+            record.SetVersus($"{ctx.finalTarget.unitName}'s Defense" + (ctx.finalTarget.IsFlatFooted ? " (flat-footed)" : ""),
+                             defense, StatBreakdowns.Defense(ctx.finalTarget),
+                             (hit ? "hit" : "miss") +
+                             (roll == 20 ? " (natural 20: automatic hit)" : roll == 1 ? " (natural 1: automatic miss)" : ""));
+
+            CombatLog.Add($"{ctx.attacker.unitName} attacks {ctx.finalTarget.unitName}: {attackTotal} vs Defense {defense} " +
+                          $"— {(hit ? "hit" : "miss")}", record);
+        }
 
         //Miss chance: rolled only on a hit; the attacker's and target's sources don't stack, highest applies.
         //Every roll is logged with its source, whether it turns the hit into a miss or not
@@ -1363,7 +1383,15 @@ public class CombatResolver
         int other = ctx.modifiedDamage - ctx.baseDamage - ctx.itemizedDamage;
         if (other != 0) parts.Add($"other [ {other} ]");
 
-        CombatLog.Add($"{ctx.attacker.unitName} damage: {string.Join(" + ", parts)} = {ctx.modifiedDamage}");
+        //M33: the same parts as a record, so hovering the line shows them as a breakdown
+        var record = new StatBreakdown($"{ctx.attacker.unitName}'s damage");
+        record.AddBase("Damage roll", ctx.baseDamage);
+        foreach (var (label, amount) in ctx.damagePartValues) record.AddPart(label, amount);
+        if (other != 0) record.AddPart("Other", other);
+        record.total = ctx.modifiedDamage;
+        record.note = "Before damage reduction and temporary HP";
+
+        CombatLog.Add($"{ctx.attacker.unitName} damage: {string.Join(" + ", parts)} = {ctx.modifiedDamage}", record);
     }
 
     void InitializeDamage(ActionContext ctx)

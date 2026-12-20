@@ -1,7 +1,7 @@
 using UnityEngine;
 
 //Inflict Pain: after the initial 3d6, each round the manifester maintains concentration the target
-//makes a new Will save or takes 3d6 again, up to 5 rounds total (4 repeats)
+//makes a new Focus save or takes 3d6 again, up to 5 rounds total (4 repeats)
 public class InflictPainEffect : StatusEffect
 {
     private Unit manifester;
@@ -34,11 +34,11 @@ public class InflictPainEffect : StatusEffect
 
         if (saved)
         {
-            CombatLog.Add($"{unit.unitName} resists {manifester.unitName}'s Inflict Pain ({total} vs DC {saveDC}).");
+            CombatLog.Add($"{unit.unitName} resists {manifester.unitName}'s Inflict Pain ({total} vs DC {saveDC}).", total.Record(saveDC));
         }
         else
         {
-            CombatLog.Add($"{unit.unitName} fails to resist {manifester.unitName}'s Inflict Pain ({total} vs DC {saveDC}).");
+            CombatLog.Add($"{unit.unitName} fails to resist {manifester.unitName}'s Inflict Pain ({total} vs DC {saveDC}).", total.Record(saveDC));
             int damage = PowerDice.Roll(maximized, 3, 6, manifester.unitName, "Inflict Pain", true);
             damage = PowerDice.ReduceMindAffecting(unit, damage, true);
             DealDamage(unit, damage);

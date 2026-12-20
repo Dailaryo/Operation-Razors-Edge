@@ -23,9 +23,9 @@ public class PrimalRegressionEffect : StatusEffect
     {
         var mods = new List<StatModifier>
         {
-            new StatModifier(StatType.Willpower, -4, 1f, "PrimalRegression", StatModifier.BonusType.Untyped),
-            new StatModifier(StatType.Power, 6, 1f, "PrimalRegression", StatModifier.BonusType.Enhancement),
-            new StatModifier(StatType.NaturalArmor, 2, 1f, "PrimalRegression", StatModifier.BonusType.Untyped)
+            new StatModifier(StatType.Focus, -4, 1f, PowerIds.PrimalRegression, StatModifier.BonusType.Untyped),
+            new StatModifier(StatType.Power, 6, 1f, PowerIds.PrimalRegression, StatModifier.BonusType.Enhancement),
+            new StatModifier(StatType.NaturalArmor, 2, 1f, PowerIds.PrimalRegression, StatModifier.BonusType.Untyped)
         };
 
         AddDropToThree(unit, StatType.Cognition, mods);
@@ -40,7 +40,7 @@ public class PrimalRegressionEffect : StatusEffect
 
         int score = unit.sourceCharacterData.GetAttributeScore(attribute);
         if (score > 3)
-            mods.Add(new StatModifier(attribute, 3 - score, 1f, "PrimalRegression", StatModifier.BonusType.Untyped));
+            mods.Add(new StatModifier(attribute, 3 - score, 1f, PowerIds.PrimalRegression, StatModifier.BonusType.Untyped));
     }
 
     public override void OnExpire(Unit unit)
@@ -51,7 +51,7 @@ public class PrimalRegressionEffect : StatusEffect
 
         if (saved)
         {
-            CombatLog.Add($"{unit.unitName} shakes off the regression unharmed ({total} vs DC {saveDC}).");
+            CombatLog.Add($"{unit.unitName} shakes off the regression unharmed ({total} vs DC {saveDC}).", total.Record(saveDC));
             return;
         }
 

@@ -54,6 +54,28 @@ public class LevelUpUIController : MonoBehaviour
     public LevelUpDraft Draft { get; private set; }
     public CharacterData LeveledBase { get; private set; }  //level applied, no picks: what the level grants
     public CharacterData Preview { get; private set; }      //level and current draft applied
+
+    //M33: a Unit for the preview character, so rules text and breakdown links show this level's numbers.
+    //Rebuilt only when the preview character is replaced; the log is muted while it's built (as BuildPreview does)
+    private Unit previewUnit;
+    private CharacterData previewUnitSource;
+    public Unit PreviewUnit
+    {
+        get
+        {
+            if (Preview == null) return null;
+            if (previewUnitSource != Preview)
+            {
+                bool wasMuted = CombatLog.Muted;
+                CombatLog.Muted = true;
+                previewUnit = CharacterFactory.CreatePlayerUnit(Preview);
+                CombatLog.Muted = wasMuted;
+                previewUnitSource = Preview;
+            }
+            return previewUnit;
+        }
+    }
+
     public LevelUpDraft RouteDraft { get; private set; }    //the pregen route's picks for this level; null when not on a route
     public List<string> PreviewProblems { get; } = new List<string>();
     public Screen CurrentScreen { get; private set; }
@@ -427,16 +449,24 @@ public class LevelUpUIController : MonoBehaviour
     }
 
     //Shared description pane: the selected item's name and description (null title clears it). Missing text shows
-    //"Description pending", so absent entries are easy to spot in testing (D5). Tooltips are the M33 milestone
-    public void ShowDescription(string title, string description)
+    //"Description pending", so absent entries are easy to spot in testing (D5).
+    //M33: ownerId (the action, power, feat or passive described) fills rules text tokens with this level's numbers;
+    //[[id]] links and value links open tooltips
+    public void ShowDescription(string title, string description, string ownerId = null)
     {
         if (descriptionTitleText != null)
             descriptionTitleText.text = title ?? "";
 
         if (descriptionBodyText != null)
-            descriptionBodyText.text = title == null
-                ? ""
+        {
+            string body = title == null ? ""
                 : (string.IsNullOrWhiteSpace(description) ? "Description pending" : description);
+            if (ownerId != null) body = RulesText.Fill(ownerId, body, PreviewUnit);
+            body += TooltipLayouts.FlavorFor(ownerId); //M33: flavor under the rules (step 18)
+
+            descriptionBodyText.text = DefinitionLinks.Apply(body);
+            TooltipLinkSource.Enable(descriptionBodyText, PreviewUnit);
+        }
 
         if (descriptionScroll != null)
             descriptionScroll.verticalNormalizedPosition = 1f;

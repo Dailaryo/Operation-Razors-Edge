@@ -26,7 +26,8 @@ public class PowerAttackEffect : StatusEffect
     {
         return new List<StatModifier>
         {
-            new StatModifier(ranged ? StatType.RangedAccuracy : StatType.MeleeAccuracy, -penalty, 1f, effectName,
+            new StatModifier(ranged ? StatType.RangedAccuracy : StatType.MeleeAccuracy, -penalty, 1f,
+                ranged ? ActionIds.DeadlyAim : ActionIds.PowerAttack,
                 StatModifier.BonusType.Untyped)
         };
     }
@@ -39,6 +40,6 @@ public class PowerAttackEffect : StatusEffect
         if (ctx.definition == null || ctx.definition.attackType != AffectedAttackType) return;
 
         ctx.modifiedDamage += penalty * 2;
-        CombatLog.Add($"{Target.unitName} gains +{penalty * 2} damage from {effectName}");
+        CombatLog.Add($"{Target.unitName} gains +{penalty * 2} damage from {DisplayName}");
     }
 }

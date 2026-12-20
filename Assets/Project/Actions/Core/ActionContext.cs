@@ -54,6 +54,7 @@ public class ActionContext
 
     // Damage breakdown for the log: one labelled part per contributor besides the base roll (CombatResolver.LogDamageBreakdown)
     public List<string> damageParts = new List<string>();
+    public List<(string label, int amount)> damagePartValues = new List<(string label, int amount)>(); //M33: the same parts as numbers, for the roll record
     public int itemizedDamage = 0;
 
     public void AddDamagePart(string label, int amount)
@@ -61,6 +62,7 @@ public class ActionContext
         if (amount == 0) return;
         damageParts.Add($"{label} [ {amount} ]");
         itemizedDamage += amount;
+        damagePartValues.Add((label, amount));
     }
 
     // Damage dice rolled for this attack: the base weapon/unarmed die and bonus dice (Brutal Strike).

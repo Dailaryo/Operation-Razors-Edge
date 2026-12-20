@@ -16,9 +16,9 @@ public class MindBlankEffect : StatusEffect
 
         return new List<StatModifier>
         {
-            new StatModifier(StatType.Willpower, 8, 1f, "MindBlank", StatModifier.BonusType.Resistance),
-            new StatModifier(StatType.Fortitude, 8, 1f, "MindBlank", StatModifier.BonusType.Resistance),
-            new StatModifier(StatType.Evasion,   8, 1f, "MindBlank", StatModifier.BonusType.Resistance)
+            new StatModifier(StatType.Focus, 8, 1f, PowerIds.MindBlank, StatModifier.BonusType.Resistance),
+            new StatModifier(StatType.Resolve, 8, 1f, PowerIds.MindBlank, StatModifier.BonusType.Resistance),
+            new StatModifier(StatType.Response,   8, 1f, PowerIds.MindBlank, StatModifier.BonusType.Resistance)
         };
     }
 }

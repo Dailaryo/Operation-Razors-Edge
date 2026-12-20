@@ -15,7 +15,8 @@ public class ItemDefinition
     //Identity
     public string itemId;
     public string displayName;
-    public string description;
+    public string rulesText;
+    public string flavorText; //M33: optional flavor, shown under the rules text in a different style
 
     //Classification
     public ItemType itemType;
@@ -51,7 +52,7 @@ public class ItemDefinition
     public ItemDefinition(
         string itemId,
         string displayName,
-        string description,
+        string rulesText,
         ItemType itemType,
         EquipmentSlot slot,
         int techTier = 6,
@@ -71,7 +72,7 @@ public class ItemDefinition
     {
         this.itemId = itemId;
         this.displayName = displayName;
-        this.description = description;
+        this.rulesText = rulesText;
         this.itemType = itemType;
         this.slot = slot;
         this.techTier = techTier;

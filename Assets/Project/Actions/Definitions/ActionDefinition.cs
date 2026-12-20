@@ -20,6 +20,7 @@ public class ActionDefinition
     public bool IsReaction => reactionTrigger != ReactionTrigger.None;
     public int usesPerCombat = 0; //0 = unlimited. Counted when the action resolves; resets at combat start
     public System.Func<Unit, int> usesPerCombatByUnit; //Per-unit use limit (Knockout Punch: 1 per 4 levels); overrides usesPerCombat
+    public string usesFormula; //M33: {uses} with no character when usesPerCombatByUnit is set ("1 per 4 levels")
     public int GetUsesPerCombat(Unit unit) => usesPerCombatByUnit != null ? usesPerCombatByUnit(unit) : usesPerCombat;
     public enum TargetingMode
     {
@@ -113,9 +114,10 @@ public class ActionDefinition
     //Optional player-facing name. Unset: derived from the ID (psi_charm_person -> Charm Person, MeleeAttack -> Melee Attack)
     public string displayName;
 
-    //M30: player-facing description (level-up description pane, later tooltips). Unset shows "Description pending" (D5).
-    //Inherited by psionic powers. Authored in the sourcebook passes
-    public string description;
+    //M33: player-facing rules text (description pane, tooltips) and optional flavor. Unset rules text shows
+    //"Description pending" (D5). Inherited by psionic powers. Authored in the sourcebook passes
+    public string rulesText;
+    public string flavorText; //M33: optional flavor, shown under the rules text in a different style
     public string DisplayName => string.IsNullOrEmpty(displayName) ? FormatActionName(actionID) : displayName;
 
     public static string FormatActionName(string actionId)

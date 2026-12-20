@@ -16,7 +16,7 @@ public class DiagnosedEffect : StatusEffect
                 StatType.Defense,
                 -1,
                 1f,
-                "Diagnosed",
+                StatusEffectIds.Diagnosed,
                 StatModifier.BonusType.Untyped)
         };
     }

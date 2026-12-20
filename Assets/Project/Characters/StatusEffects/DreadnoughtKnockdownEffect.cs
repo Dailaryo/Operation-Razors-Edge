@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class DreadnoughtKnockdownEffect : StatusEffect
+public class DreadnoughtKnockdownEffect : StatusEffect, IRulesTextSource
 {
     public DreadnoughtKnockdownEffect() : base("DreadnoughtKnockdown", 0)
     {
@@ -26,7 +26,7 @@ public class DreadnoughtKnockdownEffect : StatusEffect
         int dc = Mathf.RoundToInt(ctx.modifiedDamage);
         var saveRoll = ctx.finalTarget.RollSave(Unit.SaveType.Resolve);
 
-        CombatLog.Add($"{ctx.finalTarget.unitName} Knockdown save: {saveRoll} vs DC {dc}");
+        CombatLog.Add($"{ctx.finalTarget.unitName} Knockdown save: {saveRoll} vs DC {dc}", saveRoll.Record(dc));
 
         if (saveRoll < dc)
         {
@@ -34,5 +34,11 @@ public class DreadnoughtKnockdownEffect : StatusEffect
             // For now: log the result as a placeholder
             CombatLog.Add($"{ctx.finalTarget.unitName} is knocked prone!");
         }
+    }
+
+    //M33: {dc} in the passive's rules text. The DC is the damage dealt, so there is no breakdown
+    public void AddRulesValues(RulesValues values)
+    {
+        values.Add("dc", "equal to the damage dealt");
     }
 }

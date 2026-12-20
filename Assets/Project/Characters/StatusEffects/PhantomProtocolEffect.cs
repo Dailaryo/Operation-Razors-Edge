@@ -13,7 +13,7 @@ public class PhantomProtocolEffect : StatusEffect
     {
         return new List<StatModifier>
         {
-            new StatModifier(StatType.SkillStealth, 4, 1f, "PhantomProtocol",
+            new StatModifier(StatType.SkillStealth, 4, 1f, PassiveIds.PhantomProtocol,
                 StatModifier.BonusType.Competence)
         };
     }

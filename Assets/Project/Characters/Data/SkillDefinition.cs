@@ -4,7 +4,8 @@ public class SkillDefinition
 {
     public string skillId;
     public string displayName;
-    public string description;
+    public string rulesText;
+    public string flavorText; //M33: optional flavor, shown under the rules text in a different style
 
     public StatType governingAttribute;
 
@@ -14,14 +15,14 @@ public class SkillDefinition
     public SkillDefinition(
         string skillId,
         string displayName,
-        string description,
+        string rulesText,
         StatType govAtt,
         bool trained,
         bool psionicOnly = false)
     {
         this.skillId = skillId;
         this.displayName = displayName;
-        this.description = description;
+        this.rulesText = rulesText;
         governingAttribute = govAtt;
         trainedOnly = trained;
         this.psionicOnly = psionicOnly;

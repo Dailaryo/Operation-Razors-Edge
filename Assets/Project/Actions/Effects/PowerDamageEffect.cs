@@ -2,7 +2,7 @@ using UnityEngine;
 
 //Dice damage with no attack roll (powers). Routes through ApplyFinalResult so simulation,
 //massive damage and death handling match weapon damage.
-public class PowerDamageEffect : IActionEffect
+public class PowerDamageEffect : IActionEffect, IRulesTextSource
 {
     private int diceCount;
     private int diceSides;
@@ -28,5 +28,11 @@ public class PowerDamageEffect : IActionEffect
         ctx.baseDamage = total;
         ctx.modifiedDamage = total;
         resolver.ApplyFinalResult(ctx);
+    }
+
+    //M33: {damage} in the power's rules text
+    public void AddRulesValues(RulesValues values)
+    {
+        values.AddDice("damage", diceCount, diceSides, flatBonus);
     }
 }

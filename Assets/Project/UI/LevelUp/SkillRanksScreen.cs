@@ -58,9 +58,10 @@ public class SkillRanksScreen : LevelUpScreen
             row.minusButton.onClick.RemoveAllListeners();
             row.minusButton.onClick.AddListener(() => ChangeRanks(session, captured, -1));
 
-            string description = def.description + (def.trainedOnly ? "\n\nTrained only: needs at least 1 rank to use." : "");
+            string description = def.rulesText + (def.trainedOnly ? "\n\nTrained only: needs at least 1 rank to use." : "");
             row.nameButton.onClick.RemoveAllListeners();
             row.nameButton.onClick.AddListener(() => session.ShowDescription(def.displayName, description));
+            TooltipTrigger.Attach(row.nameButton, "def:skill:" + captured, session.PreviewUnit); //M33
         }
     }
 

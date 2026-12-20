@@ -63,7 +63,8 @@ public class PsychicCrushEffect : IActionEffect
 
             if (log)
                 CombatLog.Add($"{target.unitName} Resolve save vs {power.DisplayName}: " +
-                              $"{total} (nat {natural}, +{bonus}) vs DC {dc} — {(resolveSaved ? "Saved" : "Failed")}");
+                              $"{total} (nat {natural}, +{bonus}) vs DC {dc} — {(resolveSaved ? "Saved" : "Failed")}",
+                              total.Record(dc, StatBreakdowns.PowerDC(ctx.attacker, power)));
         }
 
         if (resolveSaved)

@@ -29,8 +29,8 @@ public class SynesthesiaEffect : StatusEffect
     {
         return new List<StatModifier>
         {
-            new StatModifier(StatType.Defense, -4, 1f, "Synesthesia", StatModifier.BonusType.Untyped),
-            new StatModifier(StatType.Evasion, -4, 1f, "Synesthesia", StatModifier.BonusType.Untyped)
+            new StatModifier(StatType.Defense, -4, 1f, PowerIds.MassSynesthesia, StatModifier.BonusType.Untyped),
+            new StatModifier(StatType.Response, -4, 1f, PowerIds.MassSynesthesia, StatModifier.BonusType.Untyped)
         };
     }
 

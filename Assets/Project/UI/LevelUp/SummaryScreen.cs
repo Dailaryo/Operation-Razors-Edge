@@ -40,7 +40,7 @@ public class SummaryScreen : LevelUpScreen
 
         //M32 (3.10): the new class level alongside the character level
         if (classDef != null)
-            sb.AppendLine($"<b>{classDef.displayName} {classLevel}</b> (character level {after.level})");
+            sb.AppendLine($"<b>{Def(classDef.classId, classDef.displayName)} {classLevel}</b> (character level {after.level})");
 
         //Hit points: max HP from built units (every source counts). The total includes this level's picks (an Endurance
         //increase raises HP for every level); the level's own gain is broken down from its roll
@@ -54,7 +54,7 @@ public class SummaryScreen : LevelUpScreen
         string die = classDef != null ? $"d{classDef.hitDie} " : "";
         string rollKind = session.NewLevel <= 1 ? "maximum" : "roll";
 
-        sb.AppendLine($"Hit points: {hpBefore} -> {hpFinal}");
+        sb.AppendLine($"Hit points: {hpBefore} -> {Stat("hp", hpFinal.ToString())}");
         sb.AppendLine($"   This level: {die}{rollKind} {roll} {Signed(endMod)} Endurance = +{levelGain}");
         if (endModFinal != endMod)
             sb.AppendLine($"   Endurance increase: {Signed(endModFinal - endMod)} HP for every level");
@@ -72,19 +72,20 @@ public class SummaryScreen : LevelUpScreen
         }
 
         //M32 (D1): totals across every class
-        sb.AppendLine($"Base attack bonus: {Signed(GetTotalBab(before))} -> {Signed(GetTotalBab(after))}");
-        sb.AppendLine($"Base saves: Resolve {Signed(GetTotalSave(before, c => c.resolveSave))} -> {Signed(GetTotalSave(after, c => c.resolveSave))}, " +
-                      $"Response {Signed(GetTotalSave(before, c => c.responseSave))} -> {Signed(GetTotalSave(after, c => c.responseSave))}, " +
-                      $"Focus {Signed(GetTotalSave(before, c => c.focusSave))} -> {Signed(GetTotalSave(after, c => c.focusSave))}");
+        sb.AppendLine($"{Def(KeywordIds.BaseAttackBonus, "Base attack bonus")}: {Signed(GetTotalBab(before))} -> {Signed(GetTotalBab(after))}");
+        sb.AppendLine($"Base {Def(KeywordIds.SavingThrow, "saves")}: " +
+                      $"{Def(KeywordIds.Resolve, "Resolve")} {Signed(GetTotalSave(before, c => c.resolveSave))} -> {Signed(GetTotalSave(after, c => c.resolveSave))}, " +
+                      $"{Def(KeywordIds.Response, "Response")} {Signed(GetTotalSave(before, c => c.responseSave))} -> {Signed(GetTotalSave(after, c => c.responseSave))}, " +
+                      $"{Def(KeywordIds.Focus, "Focus")} {Signed(GetTotalSave(before, c => c.focusSave))} -> {Signed(GetTotalSave(after, c => c.focusSave))}");
 
         //Class features unlocked by the class level table at this level
         var newFeatures = new List<string>();
         foreach (var id in after.unlockedActions)
             if (!before.unlockedActions.Contains(id))
-                newFeatures.Add(ActionDatabase.Get(id)?.DisplayName ?? id);
+                newFeatures.Add(Def(id, ActionDatabase.Get(id)?.DisplayName ?? id));
         foreach (var id in after.unlockedPassiveIds)
             if (!before.unlockedPassiveIds.Contains(id))
-                newFeatures.Add(PassiveDatabase.Get(id)?.displayName ?? id);
+                newFeatures.Add(Def(id, PassiveDatabase.Get(id)?.displayName ?? id));
 
         sb.AppendLine(newFeatures.Count > 0
             ? "New class features: " + string.Join(", ", newFeatures)
@@ -94,16 +95,17 @@ public class SummaryScreen : LevelUpScreen
         if (classDef?.resource != null)
         {
             int poolBefore = classLevel > 1 ? classDef.resource.GetMaxAtLevel(classLevel - 1) : 0;
-            sb.AppendLine($"{classDef.resource.displayName} maximum: {poolBefore} -> {classDef.resource.GetMaxAtLevel(classLevel)}");
+            sb.AppendLine($"{Def(classDef.resource.resourceId, classDef.resource.displayName)} maximum: {poolBefore} -> {classDef.resource.GetMaxAtLevel(classLevel)}");
         }
 
         if (after.HasPsionicClass)
         {
-            sb.AppendLine($"Manifester level: {before.manifesterLevel} -> {after.manifesterLevel}");
-            sb.AppendLine($"Power points: {ppBefore} -> {ppFinal}"); //with this level's picks (a key ability increase counts)
+            sb.AppendLine($"{Def(KeywordIds.ManifesterLevel, "Manifester level")}: {before.manifesterLevel} -> {after.manifesterLevel}");
+            sb.AppendLine($"{Def(KeywordIds.PowerPoints, "Power points")}: {ppBefore} -> {Stat("pp", ppFinal.ToString())}"); //with this level's picks (a key ability increase counts)
         }
 
         summaryText.text = sb.ToString();
+        TooltipLinkSource.Enable(summaryText, session.PreviewUnit); //M33: breakdowns show this level's numbers
     }
 
     //M31 new character (first level of creation): the character being created. Background skill picks show as new class
@@ -117,8 +119,9 @@ public class SummaryScreen : LevelUpScreen
         var background = BackgroundDatabase.Get(draft.backgroundId);
         var classDef = string.IsNullOrEmpty(session.ChosenClassId) ? null : ClassDatabase.Get(session.ChosenClassId);
 
-        sb.AppendLine($"<b>{draft.name}</b>: {species?.displayName ?? draft.speciesId} {classDef?.displayName ?? session.ChosenClassId}, " +
-                      $"{background?.displayName ?? draft.backgroundId} background");
+        sb.AppendLine($"<b>{draft.name}</b>: {Def(draft.speciesId, species?.displayName ?? draft.speciesId)} " +
+                      $"{Def(session.ChosenClassId, classDef?.displayName ?? session.ChosenClassId)}, " +
+                      $"{Def(draft.backgroundId, background?.displayName ?? draft.backgroundId)} background");
 
         var scores = new List<string>();
         foreach (var attribute in CharacterCreationDraft.Attributes)
@@ -134,7 +137,7 @@ public class SummaryScreen : LevelUpScreen
         foreach (var skill in draft.backgroundSkillChoices)
         {
             bool competence = preview.backgroundSkillBonuses.Exists(m => m.source == draft.backgroundId + "_" + skill);
-            picks.Add($"{SkillName(skill)} ({(competence ? "already a class skill: +1 competence" : "new class skill")})");
+            picks.Add($"{Def("skill:" + skill, SkillName(skill))} ({(competence ? "already a class skill: +1 competence" : "new class skill")})");
         }
         sb.AppendLine("Background skills: " + (picks.Count > 0 ? string.Join(", ", picks) : "none"));
 
@@ -142,7 +145,7 @@ public class SummaryScreen : LevelUpScreen
         {
             string featName = FeatDatabase.Get(draft.backgroundFeatChoice)?.displayName ?? draft.backgroundFeatChoice;
             bool taken = preview.equippedFeatIds.Contains(draft.backgroundFeatChoice);
-            sb.AppendLine($"Background feat: {featName}{(taken ? "" : " (taken once its prerequisites are met)")}");
+            sb.AppendLine($"Background feat: {Def(draft.backgroundFeatChoice, featName)}{(taken ? "" : " (taken once its prerequisites are met)")}");
         }
 
         sb.AppendLine();
@@ -150,5 +153,10 @@ public class SummaryScreen : LevelUpScreen
 
     static string SkillName(SkillType skill) =>
         SkillDatabase.Definitions.TryGetValue(skill.ToString(), out var def) ? def.displayName : skill.ToString();
+
+    //M33: links in the summary text. An ID no database describes stays plain text
+    static string Def(string id, string name) =>
+        SourceNames.TryGetText(id, out _) ? TooltipLayouts.Link("def:" + id, name) : name;
+    static string Stat(string name, string shown) => TooltipLayouts.Link("stat:" + name, shown);
 
 }

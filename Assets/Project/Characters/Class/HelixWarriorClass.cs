@@ -238,9 +238,9 @@ public static class HelixWarriorClass
             FeatIds.ArmorProficiencyMedium, FeatIds.ArmorProficiencyHeavy, FeatIds.ArmorProficiencyPowered,
             FeatIds.Athletic, FeatIds.BlindFight, FeatIds.CombatExpertise, FeatIds.CombatReflexes,
             FeatIds.CombatThrow, FeatIds.DeadlyAim, FeatIds.DefensiveMartialArts, FeatIds.ElusiveTarget,
-            FeatIds.ExoticFirearmsProficiency, FeatIds.FarShot, FeatIds.GreatFortitude,
+            FeatIds.ExoticFirearmsProficiency, FeatIds.FarShot, FeatIds.GreatResolve,
             FeatIds.ImprovedCombatMartialArts, FeatIds.ImprovedCombatThrow, FeatIds.ImprovedDisarm,
-            FeatIds.ImprovedTrip, FeatIds.IronWill, FeatIds.LightningReflexes, FeatIds.NervePinch,
+            FeatIds.ImprovedTrip, FeatIds.IronFocus, FeatIds.LightningResponse, FeatIds.NervePinch,
             FeatIds.UltraImmuneSystem, FeatIds.WeaponFocus, FeatIds.WhirlwindAttack, FeatIds.ZeroGTraining,
             // Adaptations
             FeatIds.Brawl, FeatIds.CombatMartialArts, FeatIds.ImprovedBrawl, FeatIds.KnockoutPunch,
@@ -250,6 +250,14 @@ public static class HelixWarriorClass
             { ChoiceNodeIds.HelixWarriorBerserker, new List<string>
                 { FeatIds.ImprovedKnockoutPunch, FeatIds.ImprovedGrapple, FeatIds.Streetfighting } },
         };
+
+        def.apotheosisIds = new Dictionary<string, string>
+        {
+            { ChoiceNodeIds.HelixWarriorBerserker, ActionIds.HelixBerserkApotheosis },
+            { ChoiceNodeIds.HelixWarriorApexPredator, ActionIds.HelixPredatorApotheosis },
+            { ChoiceNodeIds.HelixWarriorIronFlesh, ActionIds.HelixIronApotheosis },
+        };
+        def.rulesText = $"Genetically altered melee fighter who buys permanent mutations with [[{ResourceIds.MutationPoints}]]. d10 hit die, ¾ base attack bonus, good Resolve saves. Level-10 path: Berserker, Apex Predator or Iron Flesh."; //M33 placeholder (step 19)
 
         return def;
     }
@@ -261,7 +269,7 @@ public static class HelixWarriorClass
             displayName: "Mutation Points",
             regenMode: RegenMode.Permanent,
             baseMax: 2)
-        { }
+        { rulesText = "Spent on mutations when you level up; spent points never come back. The pool grows with Helix Warrior level, from 2 at level 1 to 16 at level 20."; } //M33 placeholder (step 19)
 
         public override int GetMaxAtLevel(int level)
         {
